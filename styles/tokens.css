@@ -1,0 +1,103 @@
+/*
+  Solve Log design tokens. Every color, size and space in the app comes from here.
+  Pages and components may not use raw hex values or pixel sizes that aren't listed.
+  Scales are adapted from Radix Colors (MIT): step 1-2 backgrounds, 3-5 component fills,
+  6-8 borders, 9-10 solid fills, 11-12 text. See docs/design-system.md.
+*/
+
+@font-face { font-family: "IBM Plex Sans"; src: url("../assets/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("../assets/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("../assets/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../assets/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../assets/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+  /* ---- Raw scales (don't use these directly in components; use the roles below) ---- */
+  --slate-1: #fcfcfd;  --slate-2: #f9f9fb;  --slate-3: #f0f0f3;  --slate-4: #e8e8ec;
+  --slate-5: #e0e1e6;  --slate-6: #d9d9e0;  --slate-7: #cdced6;  --slate-8: #b9bbc6;
+  --slate-9: #8b8d98;  --slate-10: #80838d; --slate-11: #60646c; --slate-12: #1c2024;
+
+  --indigo-3: #edf2fe; --indigo-4: #e1e9ff; --indigo-6: #c1d0ff; --indigo-8: #8da4ef;
+  --indigo-9: #3e63dd; --indigo-10: #3358d4; --indigo-11: #3a5bc7;
+
+  --red-3: #feebec;   --red-6: #fdbdbe;   --red-9: #e5484d;   --red-11: #ce2c31;
+  --amber-3: #fff7c2; --amber-6: #f3d673; --amber-9: #ffc53d; --amber-10: #e2a336; --amber-11: #ab6400;
+  --green-3: #e6f6eb; --green-6: #adddc0; --green-9: #30a46c; --green-11: #218358;
+
+  /* ---- Surfaces ---- */
+  --bg-app: var(--slate-2);          /* page canvas */
+  --bg-surface: #ffffff;             /* panels, tables, inputs */
+  --bg-subtle: var(--slate-3);       /* code blocks, table headers, wells */
+  --bg-hover: var(--slate-4);        /* row and ghost-button hover */
+  --bg-selected: var(--slate-5);     /* selected nav item, pressed */
+  --bg-inverse: var(--slate-12);     /* primary button, toast */
+
+  /* ---- Text ---- */
+  --text-primary: var(--slate-12);
+  --text-secondary: var(--slate-11);
+  --text-tertiary: var(--slate-10);  /* metadata, placeholders, axis labels; never body copy */
+  --text-inverse: #ffffff;
+  --text-link: var(--indigo-11);
+
+  /* ---- Borders ---- */
+  --border-subtle: var(--slate-5);   /* dividers between rows */
+  --border-default: var(--slate-6);  /* panel and input outlines */
+  --border-strong: var(--slate-8);   /* hover outline */
+
+  /* ---- Accent: interaction only (focus, selection, links, current position) ---- */
+  --accent-solid: var(--indigo-9);
+  --accent-soft: var(--indigo-3);
+  --accent-border: var(--indigo-6);
+  --accent-text: var(--indigo-11);
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--indigo-8);
+
+  /* ---- Meaning colors: each has exactly one job (see design-system.md, "Color") ---- */
+  --cost-solid: var(--red-9);   --cost-soft: var(--red-3);   --cost-border: var(--red-6);   --cost-text: var(--red-11);    /* would cost you in a real round; failed; mock */
+  --below-solid: var(--amber-10); --below-soft: #fdf3d7; --below-border: var(--amber-6); --below-text: var(--amber-11); /* below the bar (scores 1-2); worth fixing; waiting */
+  --pass-solid: var(--green-9); --pass-soft: var(--green-3); --pass-border: var(--green-6); --pass-text: var(--green-11);   /* passed; went well; improving */
+
+  /* ---- Section markers (the only categorical colors; used as a 6px dot, never as fills) ---- */
+  --section-practical: #3e63dd;
+  --section-algorithms: #8e4ec6;
+  --section-probability: #12a594;
+
+  /* ---- Type ---- */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --text-xs: 12px;   --leading-xs: 16px;   /* metadata, labels under score bars, table headers */
+  --text-sm: 13px;   --leading-sm: 20px;   /* buttons, inputs, list rows, most UI */
+  --text-md: 14px;   --leading-md: 22px;   /* body copy, prompts, transcript */
+  --text-lg: 16px;   --leading-lg: 24px;   /* panel titles, problem title in workspace */
+  --text-xl: 20px;   --leading-xl: 28px;   /* page titles */
+  --text-2xl: 28px;  --leading-2xl: 34px;  /* the one big number on a skill card */
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
+
+  /* ---- Space (4px grid) ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+
+  /* ---- Shape ---- */
+  --radius-sm: 4px;   /* chips, kbd, score bars */
+  --radius-md: 6px;   /* buttons, inputs, menus */
+  --radius-lg: 8px;   /* panels, tables */
+  --radius-full: 999px;
+
+  /* ---- Elevation: only things that float above the page get a shadow ---- */
+  --shadow-popover: 0 8px 24px rgba(28, 32, 36, 0.12), 0 2px 6px rgba(28, 32, 36, 0.08);
+  --shadow-toast: 0 10px 30px rgba(28, 32, 36, 0.18);
+
+  /* ---- Layout ---- */
+  --sidebar-width: 220px;
+  --content-max: 1080px;
+  --control-h-sm: 28px;
+  --control-h-md: 32px;
+
+  /* ---- Motion ---- */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; }
+}
