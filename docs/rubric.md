@@ -1,5 +1,5 @@
 ---
-rubric_version: 2
+rubric_version: 3
 ---
 
 # Attempt review rubric
@@ -17,9 +17,10 @@ Second, you tag **errors**: specific mistakes in the work itself. Third, you wri
 3. **Not applicable is honest, not generous.** Use `na` only when the habit couldn't apply (no money in the problem, a single-part problem, time ran out before a part existed). Never use `na` because he ran out of time to do something he should have done earlier.
 4. **Each part counts.** For multi-part problems, a per-part habit is `did` only if it happened in every part he reached. Note which parts missed it.
 5. **Name the problem, not the fix.** Notes and issues say what happened and the habit that prevents it. Don't write corrected code or the solution. He'll ask if he wants it.
-6. **Practice and mock are checked the same way.** The app weighs them separately; you don't.
-7. **Compare with recent reviews.** Say which missed habits repeat from his last attempts and which he's started doing. Don't restate profile numbers; the site shows them.
-8. **Use only active error tags.** If you see a recurring error with no tag, propose one with `propose_tag` and mention it, but don't put it on this review.
+6. **Running code is never a mistake.** Print statements, quick runs and checking output are what interviewers allow and expect. The number of runs never counts against him; only how he responds to a wrong result does (`debugs-methodically`).
+7. **Practice and mock are checked the same way.** The app weighs them separately; you don't.
+8. **Compare with recent reviews.** Say which missed habits repeat from his last attempts and which he's started doing. Don't restate profile numbers; the site shows them.
+9. **Use only active error tags.** If you see a recurring error with no tag, propose one with `propose_tag` and mention it, but don't put it on this review.
 
 ## Habits
 
@@ -48,7 +49,6 @@ Each habit has an id (used in the saved review), the sections it applies to, and
 
 | id | Habit | Applies | Counts as `did` |
 |---|---|---|---|
-| `works-early` | Working within two runs | P A | Each part's visible examples pass by the second run after he says the code is ready |
 | `from-memory` | Wrote standard APIs from memory | P A | No lookups of basics: string methods, `csv`, `collections`, sorting with keys, rounding, `Decimal` |
 | `clean-names` | Kept names consistent | P A | No variable that changes meaning, is used before it's defined, or is left stale after a rename |
 | `clean-setup` | Set up the math correctly the first time | B | Sample space, events or equations correct on the first attempt, without needing to restart |
@@ -60,6 +60,7 @@ Each habit has an id (used in the saved review), the sections it applies to, and
 | `inputs-first` | Picked test inputs before coding | P A | Named concrete inputs, including at least one edge case, before writing each part's code |
 | `run-each-part` | Ran the examples after each part | P | Ran and checked output before moving to the next part |
 | `edge-case` | Tested an edge case | P A | Actually ran or traced one edge case from the spec or the constraints |
+| `debugs-methodically` | Debugged by checking, not guessing | P A | When output was wrong, said what he suspected and checked it (a targeted print, a trace, a smaller input) before changing code. Changing things until it passes counts as `missed`. `na` if nothing went wrong |
 | `dry-run` | Traced the code by hand | A | Walked one example through the code out loud before or instead of running it |
 | `small-case` | Checked a small or extreme case | B | Verified the method on a tiny instance (n = 1, two coins) or a limit before trusting the general answer |
 | `plausible` | Checked the answer is plausible | B | Bounds, symmetry, or intuition: "between 0 and 1", "less than a half because the odds are against me" |
@@ -123,7 +124,7 @@ Then call `save_review` with:
 ```json
 {
   "attemptId": "…",
-  "rubricVersion": 2,
+  "rubricVersion": 3,
   "habits": {
     "restate":        { "result": "did",    "evidence": ["0:12"], "note": "" },
     "ask-open":       { "result": "did",    "evidence": ["0:41"], "note": "" },
