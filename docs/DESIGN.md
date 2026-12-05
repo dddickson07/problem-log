@@ -27,7 +27,7 @@ Review quality depends on three things, in this order:
 |---|---|---|---|
 | **Practical** (Stripe-style) | Multi-part problems: parse, validate, aggregate; each part unlocks after the last | Python editor and console | Visible examples you run; hidden tests at the end |
 | **Algorithms** (LeetCode-style) | One function, optimal solution expected | Python editor and console | Visible examples; hidden tests at the end |
-| **Probability** (green book–style) | Probability and brain teasers worked by hand | Scratch pad with math and an answer box | Answer compared with the stored answer; Claude checks the reasoning habits |
+| **Probability** (green book–style) | Two kinds: probability problems (compute a probability or expectation) and brain teasers (weighings, strategies, logic puzzles), worked by hand | Scratch pad with math, plus an answer box for probability problems | Probability: answer compared with the stored answer. Brain teasers: Claude judges whether the final strategy solves it |
 
 In Probability practice mode the Python editor is available for simulation checks; in mock mode it's locked.
 
@@ -46,19 +46,19 @@ Habits are checked the same way in both modes. The profile can be filtered to mo
 Everything is owner-only for reads and writes.
 
 **`problems/{id}`**
-- `title`, `section` (`practical` | `algorithms` | `probability`), `difficulty` (`easy` | `medium` | `hard`, or number of parts), `techniques`, `createdBy` (`me` | `claude`), `createdAt`
+- `title`, `section` (`practical` | `algorithms` | `probability`), `kind` (Probability section only: `probability` | `brainteaser`), `difficulty` (`easy` | `medium` | `hard`, or number of parts), `techniques`, `createdBy` (`me` | `claude`), `createdAt`
 - `parts`: `[{ title, prompt, examples: [{ input, output }] }]` (one part for Algorithms and Probability)
 - `starter`: starter code (optional)
 - `notes`, `methods`: your write-ups (the existing notes editor)
 
 **`problemKeys/{problemId}`**: what's hidden while solving
 - `hiddenTests`: per part, as Python assertions
-- `answer`: Probability, exact value plus accepted forms
+- `answer`: probability problems only, exact value plus accepted forms (brain teasers have a reference solution instead, in `solution`)
 - `hints`: three tiers per part, from nudge to near-solution
 
 **`attempts/{id}`**
 - `problemId`, `section`, `mode`, `startedAt`, `endedAt`, `status` (`in_progress` | `finished` | `abandoned`)
-- `signals` (computed when the attempt ends): parts reached, hidden tests passed and total, answer correct, time per part and against target, hints opened, talk time share, longest silence
+- `signals` (computed when the attempt ends): parts reached, hidden tests passed and total, answer correct (probability problems), solved (brain teasers, set by Claude's review), time per part and against target, hints opened, talk time share, longest silence
 - `review`: Claude's review (shape in `rubric.md`), `reviewedAt`, `rubricVersion`
 - An attempt can be resumed the same day. One left untouched for over 2 hours becomes `abandoned` and isn't reviewed.
 
@@ -80,7 +80,7 @@ Everything is owner-only for reads and writes.
 
 ## Habit history rules
 
-- **Window.** A habit's status uses its **last 8 applicable attempts**: attempts in sections where the habit applies and where it wasn't marked `na`. The window counts attempts, not days.
+- **Window.** A habit's status uses its **last 8 applicable attempts**: attempts on problem kinds where the habit applies and where it wasn't marked `na`. The window counts attempts, not days.
 - **Status.** `did` in 6 or more of 8: **Habit**. 4–5: **Close**. 3 or fewer: **Not yet**. Fewer than 3 applicable attempts so far: **New**, with no status yet.
 - **Established.** A habit that has been Habit for 3 consecutive windows (24 applicable attempts) folds into a collapsed Established group on the profile. It's still checked every attempt.
 - **Slipped.** If an Established habit drops below 6 of 8, it returns to the main list marked Slipped.
@@ -134,7 +134,7 @@ The server also offers two MCP prompts, so the instructions don't depend on how 
 Shell: sidebar with Home, Problems, Attempts, Profile. "Connect Claude" (connector link and mic test) sits at the bottom of the sidebar.
 
 1. **Home:** focus (the habit to work on next and the top error), recent attempts with results and time, buttons to add a problem and start a mock.
-2. **Problems:** the log as a list with section tabs, search and filters. Each row shows section, size, the last attempt's result and when.
+2. **Problems:** the log as a list with section tabs, search and filters (including probability or brain teaser within the Probability section). Each row shows section, size, the last attempt's result and when.
 3. **Problem:** prompt, your notes and methods, past attempts, Practice and Mock buttons. Answers, hidden tests and hints stay hidden.
 4. **Workspace:** prompt and parts on the left, editor and console (or scratch pad and answer) on the right, timer and Listening indicator in the top bar. No sidebar.
 5. **Attempts:** every attempt, filterable by section, mode and review status.
