@@ -1,7 +1,8 @@
 // Runs Python in a Web Worker with Pyodide, so a stuck loop can be stopped by
 // terminating the worker. Each run uses a fresh namespace.
+// Module worker: this Pyodide version loads through its ES module build.
+import { loadPyodide } from "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.mjs";
 const PYODIDE = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/";
-importScripts(PYODIDE + "pyodide.js");
 
 let pyodideReady = loadPyodide({ indexURL: PYODIDE });
 

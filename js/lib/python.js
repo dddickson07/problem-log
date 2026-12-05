@@ -7,7 +7,7 @@ export function createPython({ onStatus = () => {} } = {}) {
   const waiting = new Map();
 
   function boot() {
-    worker = new Worker(WORKER_URL);
+    worker = new Worker(WORKER_URL, { type: "module" });
     worker.onmessage = (e) => {
       if (e.data.ready) { status = e.data.ready; onStatus(e.data.ready, e.data.error); if (status === "failed") failAll(); return; }
       const w = waiting.get(e.data.id);
