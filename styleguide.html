@@ -51,7 +51,7 @@
     <a class="nav-item" href="#inputs">Inputs</a>
     <a class="nav-item" href="#navigation">Navigation</a>
     <a class="nav-item" href="#labels">Labels and status</a>
-    <a class="nav-item" href="#scores">Scores and trends</a>
+    <a class="nav-item" href="#scores">Habits and results</a>
     <a class="nav-item" href="#lists">Lists and tables</a>
     <a class="nav-item" href="#replay">Replay</a>
     <a class="nav-item" href="#workspace">Workspace</a>
@@ -212,31 +212,75 @@
   <p>Small, quiet, and only colored when the color carries a meaning from the Color section.</p>
   <div class="sg-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px">
     <div class="sg-item"><h3>Badge</h3><div class="sg-row"><span class="badge badge--cost">Mock</span><span class="badge badge--below">Not reviewed</span><span class="badge badge--pass"><i data-icon="check" style="width:12px;height:12px"></i>Passed</span><span class="badge">Practice</span></div></div>
-    <div class="sg-item"><h3>Mistake tag</h3><div class="sg-row"><span class="tag">misread-spec</span><span class="tag">float-for-money</span><span class="tag">silent-stretch</span></div></div>
+    <div class="sg-item"><h3>Error tag</h3><div class="sg-row"><span class="tag">float-for-money</span><span class="tag">off-by-one</span><span class="tag">double-counting</span></div></div>
     <div class="sg-item"><h3>Counter</h3><div class="sg-row"><span class="counter">3</span><span class="counter">41</span><span class="counter">128</span></div></div>
     <div class="sg-item"><h3>Delta</h3><div class="sg-row"><span class="delta delta--up">+0.4</span><span class="delta delta--down">−0.3</span><span class="delta">0.0</span></div><div class="sg-cap">Green up, red down, gray unchanged. For mistakes, fewer is up.</div></div>
   </div>
 </section>
 
-<!-- ================= SCORES ================= -->
+<!-- ================= HABITS ================= -->
 <section class="sg-section" id="scores">
-  <h2>Scores and trends</h2>
-  <p>Score bars are the one signature element of the app. Four segments per skill; three filled is the passing bar. Scores below it turn amber so weak spots show up when scanning a list, without reading numbers.</p>
-  <div class="sg-item"><h3>Score bars</h3>
-    <div class="sg-row" style="gap:28px">
-      <div><span class="score" data-score="1"><i></i><i></i><i></i><i></i></span><div class="sg-cap">1</div></div>
-      <div><span class="score" data-score="2"><i></i><i></i><i></i><i></i></span><div class="sg-cap">2</div></div>
-      <div><span class="score" data-score="3"><i></i><i></i><i></i><i></i></span><div class="sg-cap">3, passing</div></div>
-      <div><span class="score" data-score="4"><i></i><i></i><i></i><i></i></span><div class="sg-cap">4</div></div>
-      <div><span class="score" data-score=""><i></i><i></i><i></i><i></i></span><div class="sg-cap">Not scored</div></div>
+  <h2>Habits and results</h2>
+  <p>Mastery is shown as habits: specific things you either did or didn't do in an attempt, each with the moment that proves it. The habit history, eight cells for your last eight applicable attempts, is the one signature element of the app. Results that the app measures itself (tests, time, talk time) sit beside it.</p>
+
+  <div class="sg-item"><h3>Habit history</h3>
+    <div class="note">Oldest on the left, newest on the right. Filled means you did it, empty means you missed it, dashed means not attempted yet. Never longer than eight cells.</div>
+    <div class="sg-row" style="gap:32px">
+      <div><span class="dots"><i data-r="missed"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="missed"></i></span><div class="sg-cap">2 of 8</div></div>
+      <div><span class="dots"><i data-r="missed"></i><i data-r="did"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i></span><div class="sg-cap">6 of 8</div></div>
+      <div><span class="dots"><i data-r="did"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="empty"></i><i data-r="empty"></i><i data-r="empty"></i><i data-r="empty"></i><i data-r="empty"></i></span><div class="sg-cap">New, 3 attempts so far</div></div>
+      <div><span class="dots dots--sm"><i data-r="did"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="did"></i></span><div class="sg-cap">Small, for tight rows</div></div>
     </div>
   </div>
-  <div class="sg-item"><h3>Score set</h3><div class="note">The six skills in a fixed order: understanding, approach, execution, testing, communication, pace.</div><div id="scoresetDemo"></div></div>
-  <div class="sg-item"><h3>Score tiles</h3><div class="note">Only on the attempt review page, where the six numbers are the headline.</div>
-    <div class="sg-grid" style="grid-template-columns:repeat(6,88px);gap:6px" id="tilesDemo"></div></div>
-  <div class="sg-item"><h3>Metric strip</h3><div class="note">Several numbers sharing one outline, divided by hairlines. Not six separate boxes.</div><div class="metrics" id="metricsDemo"></div></div>
-  <div class="sg-item"><h3>Skill card with sparkline</h3><div class="note">Dashed line is the passing bar. No axes or gridlines: the point is the shape of the trend.</div>
-    <div class="sg-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:12px" id="skillDemo"></div></div>
+
+  <div class="sg-item"><h3>Habit status</h3>
+    <div class="note">Worked out from the history, never chosen by Claude. Habit: 6 or more of the last 8. Close: 4 or 5. Not yet: 3 or fewer. New: fewer than 3 attempts. Slipped: an established habit that fell below 6.</div>
+    <div class="sg-row"><span class="status status--habit">Habit</span><span class="status status--close">Close</span><span class="status status--notyet">Not yet</span><span class="status status--slipped">Slipped</span><span class="status status--new">New</span></div>
+  </div>
+
+  <div class="sg-item"><h3>Habit checklist (attempt review)</h3>
+    <div class="note">Grouped by skill. Each line is one habit in this attempt, with the timestamp that proves it. Clicking a timestamp moves the replay there. Habits that didn't apply aren't shown.</div>
+    <div class="panel panel__body" style="max-width:640px">
+      <div class="habit-group__head"><span class="t-section">Testing</span><span class="habit-group__count">1 of 3</span></div>
+      <div class="habit-check" data-r="missed"><i data-icon="x"></i><span>Picked test inputs before coding<span class="habit-check__note">No inputs were named before any part's code.</span></span><span class="t-meta">Absent</span></div>
+      <div class="habit-check" data-r="did"><i data-icon="check"></i><span>Ran the examples after each part</span><button class="habit-check__at">16:50</button></div>
+      <div class="habit-check" data-r="missed"><i data-icon="x"></i><span>Tested an edge case<span class="habit-check__note">Blank lines and extra columns were never tried.</span></span><span class="t-meta">Absent</span></div>
+      <div class="habit-group__head"><span class="t-section">Understanding</span><span class="habit-group__count">1 of 2</span></div>
+      <div class="habit-check" data-r="did"><i data-icon="check"></i><span>Restated the problem before starting</span><button class="habit-check__at">0:12</button></div>
+      <div class="habit-check" data-r="missed"><i data-icon="x"></i><span>Didn't act against the spec<span class="habit-check__note">Decided blank lines are invalid; the spec says ignore them.</span></span><button class="habit-check__at">6:40</button></div>
+    </div>
+  </div>
+
+  <div class="sg-item"><h3>Habit list (profile)</h3>
+    <div class="note">In-progress habits grouped by skill, weakest first within each group. Established habits fold into a closed group at the bottom. Each row opens the habit's long-term view.</div>
+    <div class="list" style="max-width:900px">
+      <div class="habit-row__skill">Testing</div>
+      <a class="habit-row" href="#scores"><span class="list__title">Picked test inputs before coding</span><span class="dots"><i data-r="missed"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="missed"></i></span><span class="status status--notyet">Not yet, 2 of 8</span><span class="t-meta" style="text-align:right">Today</span></a>
+      <a class="habit-row" href="#scores"><span class="list__title">Tested an edge case</span><span class="dots"><i data-r="did"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="did"></i></span><span class="status status--close">Close, 5 of 8</span><span class="t-meta" style="text-align:right">Today</span></a>
+      <div class="habit-row__skill">Communication</div>
+      <a class="habit-row" href="#scores"><span class="list__title">No silence over a minute</span><span class="dots"><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i><i data-r="missed"></i></span><span class="status status--slipped">Slipped, 6 of 8</span><span class="t-meta" style="text-align:right">Today</span></a>
+      <a class="habit-row" href="#scores"><span class="list__title">Summarized at the end of each part</span><span class="dots"><i data-r="did"></i><i data-r="missed"></i><i data-r="did"></i><i data-r="empty"></i><i data-r="empty"></i><i data-r="empty"></i><i data-r="empty"></i><i data-r="empty"></i></span><span class="status status--new">New</span><span class="t-meta" style="text-align:right">Last practiced 3 weeks ago</span></a>
+      <details class="disclosure" style="border-top:1px solid var(--border-subtle)"><summary><i data-icon="chevron-right"></i>Established<span class="counter">4</span></summary>
+        <a class="habit-row" href="#scores"><span class="list__title">Stated a plan before coding</span><span class="dots"><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i><i data-r="did"></i></span><span class="status status--habit">Habit, 8 of 8</span><span class="t-meta" style="text-align:right">Today</span></a>
+      </details>
+    </div>
+  </div>
+
+  <div class="sg-item"><h3>Habit detail: long-term view</h3>
+    <div class="note">How often you did the habit in each rolling window of 8, across your whole history. The dashed line is the Habit threshold (6 of 8). No axes or gridlines; the point is the shape.</div>
+    <div class="panel panel__body" style="max-width:640px" id="habitDetail"></div>
+  </div>
+
+  <div class="sg-item"><h3>Results strip</h3>
+    <div class="note">Measured by the app, not judged by Claude. Several numbers share one outline, divided by hairlines. Not six separate boxes.</div>
+    <div class="metrics" style="--cols:5;max-width:900px">
+      <div class="metric"><div class="metric__label">Hidden tests</div><div class="metric__value">7<span class="t-meta" style="font-weight:400">of 10</span></div></div>
+      <div class="metric"><div class="metric__label">Parts reached</div><div class="metric__value">3<span class="t-meta" style="font-weight:400">of 4</span></div></div>
+      <div class="metric"><div class="metric__label">Time</div><div class="metric__value">41:00<span class="delta delta--down">+11 over</span></div></div>
+      <div class="metric"><div class="metric__label">Talk time</div><div class="metric__value">62%</div></div>
+      <div class="metric"><div class="metric__label">Longest silence</div><div class="metric__value">1:31</div></div>
+    </div>
+  </div>
 </section>
 
 <!-- ================= LISTS ================= -->
@@ -245,18 +289,18 @@
   <p>Collections are rows in one panel, separated by hairlines. Use a table when columns need headers or sorting; use a list when each row reads as a sentence. Whole rows are clickable and highlight on hover.</p>
   <div class="sg-item"><h3>List</h3>
     <div class="list" style="max-width:900px">
-      <a class="list__row" href="#lists" style="grid-template-columns:minmax(0,1fr) 120px 230px 100px"><span><span class="list__title">KYC validator</span> <span class="t-secondary" style="margin-left:6px">Reached part 3 of 4</span></span><span class="section-label section-label--practical">Practical</span><span id="sr1"></span><span class="t-meta" style="text-align:right">2 days ago</span></a>
-      <a class="list__row" href="#lists" style="grid-template-columns:minmax(0,1fr) 120px 230px 100px"><span><span class="list__title">Invoice reconciliation</span> <span class="t-secondary" style="margin-left:6px">8 of 9 hidden tests</span></span><span class="section-label section-label--practical">Practical</span><span><span class="badge badge--below">Not reviewed</span></span><span class="t-meta" style="text-align:right">Today</span></a>
-      <a class="list__row" href="#lists" style="grid-template-columns:minmax(0,1fr) 120px 230px 100px"><span><span class="list__title">Gambler's ruin with p = 0.4</span> <span class="t-secondary" style="margin-left:6px">Answer correct</span></span><span class="section-label section-label--probability">Probability</span><span id="sr2"></span><span class="t-meta" style="text-align:right">5 days ago</span></a>
+      <a class="list__row" href="#lists" style="grid-template-columns:minmax(0,1fr) 120px 260px 100px"><span><span class="list__title">KYC validator</span> <span class="badge badge--cost" style="margin-left:6px">Mock</span></span><span class="section-label section-label--practical">Practical</span><span class="t-secondary num">7 of 10 tests, 41 min</span><span class="t-meta" style="text-align:right">2 days ago</span></a>
+      <a class="list__row" href="#lists" style="grid-template-columns:minmax(0,1fr) 120px 260px 100px"><span class="list__title">Invoice reconciliation</span><span class="section-label section-label--practical">Practical</span><span><span class="t-secondary num">8 of 9 tests, 38 min</span> <span class="badge badge--below" style="margin-left:6px">Not reviewed</span></span><span class="t-meta" style="text-align:right">Today</span></a>
+      <a class="list__row" href="#lists" style="grid-template-columns:minmax(0,1fr) 120px 260px 100px"><span class="list__title">Gambler's ruin with p = 0.4</span><span class="section-label section-label--probability">Probability</span><span class="t-secondary num">Correct, 9 min</span><span class="t-meta" style="text-align:right">5 days ago</span></a>
     </div>
   </div>
   <div class="sg-item"><h3>Table</h3>
     <table class="table" style="max-width:900px">
       <thead><tr><th aria-sort="descending"><button>Tag <i data-icon="arrow-up-down"></i></button></th><th class="num"><button>Last 30 days <i data-icon="arrow-up-down"></i></button></th><th class="num">Previous 30</th><th class="num">Trend</th></tr></thead>
       <tbody>
-        <tr><td><span class="tag">misread-spec</span></td><td class="num">5</td><td class="num t-secondary">7</td><td class="num"><span class="delta delta--up">Fewer</span></td></tr>
-        <tr><td><span class="tag">no-test-inputs</span></td><td class="num">4</td><td class="num t-secondary">2</td><td class="num"><span class="delta delta--down">More</span></td></tr>
-        <tr><td><span class="tag">silent-stretch</span></td><td class="num">3</td><td class="num t-secondary">3</td><td class="num"><span class="delta">Same</span></td></tr>
+        <tr><td><span class="tag">float-for-money</span></td><td class="num">5</td><td class="num t-secondary">7</td><td class="num"><span class="delta delta--up">Fewer</span></td></tr>
+        <tr><td><span class="tag">off-by-one</span></td><td class="num">4</td><td class="num t-secondary">2</td><td class="num"><span class="delta delta--down">More</span></td></tr>
+        <tr><td><span class="tag">missed-edge-case</span></td><td class="num">3</td><td class="num t-secondary">3</td><td class="num"><span class="delta">Same</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -337,7 +381,7 @@
       <div style="margin-top:16px;position:relative;height:60px"><button class="btn btn--icon" aria-label="Copy link" style="position:absolute;left:0;top:28px"><i data-icon="copy"></i></button><span class="tooltip" style="left:0;top:0">Copy connector link</span></div>
       <div class="sg-cap">Tooltip: appears on hover and focus after 400ms.</div></div>
     <div class="sg-item"><h3>Callout</h3>
-      <div class="callout"><div class="callout__body"><div class="callout__title">Not reviewed yet</div><div class="t-secondary">Paste this into a chat with Claude to get scores and feedback.</div></div><button class="btn btn--primary btn--sm"><i data-icon="copy"></i>Copy request</button></div></div>
+      <div class="callout"><div class="callout__body"><div class="callout__title">Not reviewed yet</div><div class="t-secondary">Paste this into a chat with Claude to get your habit checks and feedback.</div></div><button class="btn btn--primary btn--sm"><i data-icon="copy"></i>Copy request</button></div></div>
     <div class="sg-item"><h3>Loading</h3><div class="note">Skeletons in the shape of what's coming. No spinners for page content.</div>
       <div class="list"><div class="list__row" style="grid-template-columns:1fr 100px 80px"><span class="skeleton" style="width:60%"></span><span class="skeleton"></span><span class="skeleton"></span></div><div class="list__row" style="grid-template-columns:1fr 100px 80px"><span class="skeleton" style="width:45%"></span><span class="skeleton"></span><span class="skeleton"></span></div></div></div>
     <div class="sg-item" style="grid-column:span 2"><h3>Empty state</h3><div class="note">An invitation to act: say what goes here and give the one action that fills it.</div>
@@ -351,15 +395,15 @@
   <p>The patterns that make a generated interface look generated, and what to do instead.</p>
   <div class="dodont" style="max-width:960px">
     <div class="do"><h4><i data-icon="check"></i>One container, hairline rows</h4>
-      <div class="list"><div class="list__row" style="grid-template-columns:1fr auto"><span class="list__title">Testing</span><span class="num">2.1</span></div><div class="list__row" style="grid-template-columns:1fr auto"><span class="list__title">Understanding</span><span class="num">2.4</span></div></div></div>
+      <div class="list"><div class="list__row" style="grid-template-columns:1fr auto"><span class="list__title">Picked test inputs before coding</span><span class="t-secondary num">2 of 8</span></div><div class="list__row" style="grid-template-columns:1fr auto"><span class="list__title">Tested an edge case</span><span class="t-secondary num">5 of 8</span></div></div></div>
     <div class="dont"><h4><i data-icon="x"></i>Cards inside cards</h4>
-      <div class="panel" style="padding:12px;display:grid;gap:8px"><div class="panel" style="padding:10px;box-shadow:0 2px 6px rgba(0,0,0,.08)"><b>Testing</b> 2.1</div><div class="panel" style="padding:10px;box-shadow:0 2px 6px rgba(0,0,0,.08)"><b>Understanding</b> 2.4</div></div></div>
+      <div class="panel" style="padding:12px;display:grid;gap:8px"><div class="panel" style="padding:10px;box-shadow:0 2px 6px rgba(0,0,0,.08)"><b>Picked test inputs before coding</b> 2 of 8</div><div class="panel" style="padding:10px;box-shadow:0 2px 6px rgba(0,0,0,.08)"><b>Tested an edge case</b> 5 of 8</div></div></div>
     <div class="do"><h4><i data-icon="check"></i>Color only where it means something</h4>
       <div class="sg-row"><span class="section-label section-label--algorithms">Algorithms</span><span class="badge badge--below">Not reviewed</span><span class="badge">Practice</span></div></div>
     <div class="dont"><h4><i data-icon="x"></i>Decorative color</h4>
       <div class="sg-row"><span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:99px;font-size:12px">Algorithms</span><span style="background:#e0e7ff;color:#3730a3;padding:2px 10px;border-radius:99px;font-size:12px">Not reviewed</span><span style="background:#fce7f3;color:#9d174d;padding:2px 10px;border-radius:99px;font-size:12px">Practice</span></div></div>
     <div class="do"><h4><i data-icon="check"></i>Hierarchy from size and weight</h4>
-      <div><div class="t-section">Work on testing next</div><div class="t-secondary">Flat for two weeks at 2.1.</div></div></div>
+      <div><div class="t-section">Work on testing next</div><div class="t-secondary">You picked inputs before coding in 2 of your last 8 attempts.</div></div></div>
     <div class="dont"><h4><i data-icon="x"></i>Uppercase labels, icons on every line</h4>
       <div><div style="font-size:11px;letter-spacing:.08em;color:#8b8d98">✦ FOCUS AREA ✦</div><div>🎯 Work on testing next</div></div></div>
   </div>
@@ -370,19 +414,10 @@
 
 <script src="assets/icons.js"></script>
 <script>
-  const SK = ["Und","App","Exe","Tst","Com","Pace"], FULL = ["Understanding","Approach","Execution","Testing","Communication","Pace"];
-  const bars = s => `<span class="score" data-score="${s ?? ""}"><i></i><i></i><i></i><i></i></span>`;
-  const set = arr => `<span class="scoreset">${arr.map((s,i)=>`<span class="scoreset__item">${bars(s)}<span>${SK[i]}</span></span>`).join("")}</span>`;
-  document.getElementById("scoresetDemo").innerHTML = set([2,3,2,2,3,2]);
-  document.getElementById("sr1").innerHTML = set([2,3,2,2,3,2]);
-  document.getElementById("sr2").innerHTML = set([3,3,4,2,3,3]);
-  document.getElementById("tilesDemo").innerHTML = [2,3,2,2,3,2].map((s,i)=>`<div class="score-tile" ${s<=2?"data-below":""}><span class="score-tile__value">${s}</span><span class="score-tile__label">${FULL[i]}</span></div>`).join("");
-  const lv = [[2.4,.5],[2.9,.4],[2.6,.4],[2.1,.1],[2.8,.6],[2.3,-.1]];
-  document.getElementById("metricsDemo").innerHTML = lv.map(([v,d],i)=>`<div class="metric"><div class="metric__label">${FULL[i]}</div><div class="metric__value">${v.toFixed(1)}<span class="delta ${d>0?"delta--up":d<0?"delta--down":""}">${d>0?"+":d<0?"−":""}${Math.abs(d).toFixed(1)}</span></div></div>`).join("");
-  const spark = h => { const W=280,H=48,y=v=>H-4-((v-1.5)/2)*(H-8),x=i=>i*(W/(h.length-1));
-    return `<svg class="sparkline" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Trend"><line class="sparkline__bar" x1="0" x2="${W}" y1="${y(3)}" y2="${y(3)}" vector-effect="non-scaling-stroke"/><polyline class="sparkline__line" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>`${x(i)},${y(v).toFixed(1)}`).join(" ")}"/><circle class="sparkline__dot" r="3" cx="${x(h.length-1)}" cy="${y(h.at(-1))}"/></svg>`};
-  const hist = [[1.9,2.0,2.2,2.1,2.3,2.4],[2.0,2.1,2.1,2.0,2.1,2.1],[2.2,2.4,2.5,2.7,2.7,2.8]];
-  document.getElementById("skillDemo").innerHTML = [["Understanding",hist[0],"+0.5"],["Testing",hist[1],"+0.1"],["Communication",hist[2],"+0.6"]].map(([n,h,d])=>`<div class="panel panel__body"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="t-section">${n}</span><span class="delta delta--up">${d} in 2 weeks</span></div><div style="font-size:var(--text-2xl);line-height:var(--leading-2xl);font-weight:600" class="num">${h.at(-1).toFixed(1)}<span class="t-meta" style="font-weight:400"> / 4</span></div><div style="margin-top:8px">${spark(h)}</div></div>`).join("");
+  const spark = (h, W=560, H=64) => { const y=v=>H-6-v*(H-12), x=i=>i*(W/(h.length-1));
+    return `<svg class="sparkline" style="height:${H}px" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Share of attempts with the habit, over time"><line class="sparkline__bar" x1="0" x2="${W}" y1="${y(0.75)}" y2="${y(0.75)}" vector-effect="non-scaling-stroke"/><polyline class="sparkline__line" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>`${x(i)},${y(v).toFixed(1)}`).join(" ")}"/><circle class="sparkline__dot" r="3" cx="${x(h.length-1)}" cy="${y(h.at(-1))}"/></svg>`};
+  const share=[0.125,0.125,0.25,0.25,0.25,0.375,0.25,0.25,0.375,0.5,0.5,0.375,0.5,0.625,0.625,0.75,0.75,0.625,0.75,0.875];
+  document.getElementById("habitDetail").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span class="t-section">Picked test inputs before coding</span><span class="status status--habit">Habit, 7 of 8</span></div>${spark(share)}<div class="timeline__axis" style="margin-top:6px"><span>Attempt 1</span><span>Attempt 27</span></div><div class="t-meta" style="margin-top:12px">Missed in 9 of the last 27 applicable attempts. Most recent miss: KYC validator, Nov 30, at 7:02.</div>`;
   document.getElementById("iconRow").innerHTML = Object.keys(ICONS).map(n=>`<span title="${n}" style="display:inline-flex"><i data-icon="${n}"></i></span>`).join("");
   hydrateIcons();
   document.querySelectorAll(".segmented button").forEach(b=>b.onclick=()=>b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)));

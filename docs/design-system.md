@@ -19,8 +19,9 @@ References this system draws on: Vercel Geist (overall look, component states), 
 2. **Gray by default, color by meaning.** The interface is neutral. Color appears only to say something specific (see Color). A color that doesn't mean anything is removed.
 3. **One container level.** Content sits in panels on the page canvas. Panels never contain panels. Inside a panel, separate things with hairlines and spacing.
 4. **Hierarchy from type, not boxes.** Size, weight and color of text say what matters. Don't add a border, background or icon to make something stand out.
-5. **One signature element.** The score bars are the only distinctive visual device. Everything else is deliberately plain so they read instantly.
-6. **Every state is designed.** Hover, focus, loading, empty, error. A component isn't done until all of its states are in the style guide.
+5. **One signature element.** The habit history (eight cells, filled or empty) is the only distinctive visual device. Everything else is deliberately plain so it reads instantly.
+6. **Concrete over abstract.** Show what happened ("2 of your last 8 attempts", "7 of 10 tests") instead of ratings or scores. No 1–4 scales, no percentages Claude made up.
+7. **Every state is designed.** Hover, focus, loading, empty, error. A component isn't done until all of its states are in the style guide.
 
 ## Color
 
@@ -30,12 +31,12 @@ Scales are adapted from Radix Colors. Each scale has 12 steps with fixed jobs: 1
 |---|---|---|
 | Neutral (slate) | Everything by default | — |
 | Accent (indigo) | Focus rings, selection, links, the replay playhead, the current transcript line | Decoration, headings, icons, charts |
-| Cost (red) | Moments that would cost you in a real round, failed tests, errors, the Mock badge, the recording dot, mistakes rising | Anything merely negative-sounding |
-| Below the bar (amber) | Scores of 1–2, "worth fixing" flags, waiting for review, warnings | Highlights or emphasis |
-| Pass (green) | Tests passed, "went well" flags, skills improving, mistakes falling, success toasts | Buttons, positive-sounding labels, section colors |
+| Cost (red) | Moments that would cost you in a real round, a habit missed (✗), "Slipped" status, failed tests, errors, the Mock badge, the recording dot, errors rising | Anything merely negative-sounding |
+| Below the bar (amber) | "Not yet" habit status, "worth fixing" flags, waiting for review, warnings | Highlights or emphasis |
+| Pass (green) | Habit status, a habit done (✓), tests passed, "went well" flags, errors falling, success toasts | Buttons, positive-sounding labels, section colors |
 | Section markers | A 6px dot next to the words Practical, Algorithms, Probability | Fills, backgrounds, text, charts of anything else |
 
-Each meaning color comes as a set: `-solid` for small marks (dots, bars, flags, sparkline points), `-soft` for backgrounds behind text, `-text` for words, `-border` for outlines. Text is never placed on a `-solid` fill except white on the primary button and toast.
+Each meaning color comes as a set: `-solid` for small marks (check icons, flags), `-soft` for backgrounds behind text, `-text` for words, `-border` for outlines. Text is never placed on a `-solid` fill except white on the primary button and toast.
 
 **Contrast.** Body and UI text meets WCAG AA (4.5:1) against its background. `--text-tertiary` is only for metadata at 12px, never for content you need to read to use the app.
 
@@ -50,11 +51,11 @@ IBM Plex Sans for the interface, IBM Plex Mono for code, timestamps, timers and 
 | `--text-md` | 14 / 22 | Body copy, problem prompts, transcript, section headings (semibold) |
 | `--text-sm` | 13 / 20 | Default UI: buttons, inputs, rows, menus |
 | `--text-xs` | 12 / 16 | Metadata, table headers, captions, badges |
-| `--text-2xl` | 28 / 34, semibold | The single big number on a skill card |
+| `--text-2xl` | 28 / 34, semibold | Reserved for a single headline number; currently unused |
 
 - Three weights: 400 regular, 500 medium (buttons, row titles, labels), 600 semibold (headings, key numbers).
 - Sentence case everywhere. No all-caps labels, no letter-spaced eyebrows above headings.
-- Numbers that line up (tables, scores, timers) use tabular figures: `.num` or the mono font.
+- Numbers that line up (tables, counts, timers) use tabular figures: `.num` or the mono font.
 - Prose is capped at 68 characters per line.
 
 ## Space and layout
@@ -101,15 +102,17 @@ All of these are in `styles/components.css` and on `styleguide.html`.
 ### Labels and status
 - **Section label** (`.section-label--practical` etc.): dot plus word. Never a filled pill.
 - **Badge** (`.badge`): a short status. Neutral by default; colored only with a meaning (Mock in cost, Not reviewed in below, Passed in pass).
-- **Mistake tag** (`.tag`): mono, neutral, always the tag's exact slug.
-- **Counter** (`.counter`) and **delta** (`.delta--up`, `.delta--down`). For mistake counts, fewer is "up".
+- **Error tag** (`.tag`): mono, neutral, always the tag's exact slug.
+- **Counter** (`.counter`) and **delta** (`.delta--up`, `.delta--down`). For error counts and time over target, fewer is "up".
 
-### Scores and trends
-- **Score bars** (`.score[data-score]`): four segments, 3 is the passing bar, 1–2 are amber, empty means not scored. The signature element: use it wherever a skill score appears in a list.
-- **Score set** (`.scoreset`): the six skills in fixed order (understanding, approach, execution, testing, communication, pace) with 3-letter labels.
-- **Score tiles** (`.score-tile`): only on the attempt review page.
-- **Metric strip** (`.metrics`): several numbers in one outline divided by hairlines. Never a row of separate boxes.
-- **Sparkline** (`.sparkline`): trend line plus the dashed passing bar. No axes, gridlines, or fill under the line.
+### Habits and results
+- **Habit history** (`.dots`): the signature element. One cell per applicable attempt, oldest to newest, at most 8. Filled is `did`, empty is `missed`, dashed is not attempted yet. Mock attempts aren't marked in the cells; the profile's mock-only toggle covers that. `.dots--sm` for tight rows. Never show more than 8 cells; longer history lives in the habit detail view.
+- **Habit status** (`.status--habit`, `--close`, `--notyet`, `--slipped`, `--new`): computed from the history, always shown as a word with the count ("Not yet, 2 of 8"). Rules: 6–8 of 8 Habit, 4–5 Close, 0–3 Not yet, fewer than 3 attempts New, an established habit below 6 Slipped.
+- **Habit check** (`.habit-check`): one habit in one attempt on the review page. ✓ or ✗, the habit, an optional note, and the timestamp as a button that moves the replay. Grouped by skill with a "1 of 3" count. Habits that didn't apply are hidden.
+- **Habit row** (`.habit-row`): one habit on the profile: name, history, status, last practiced. Grouped by skill (`.habit-row__skill`), weakest first. Established habits go in a closed `.disclosure` group at the bottom.
+- **Habit detail**: a sparkline (`.sparkline`) of the share of `did` in each rolling window of 8 over the whole history, with the 6-of-8 threshold as a dashed line, plus the list of misses. No axes or gridlines.
+- **Results strip** (`.metrics`): numbers the app measures itself (hidden tests, parts reached, time against target, talk time, longest silence), in one outline divided by hairlines. Never a row of separate boxes.
+- In lists, an attempt is summarized by its result and time ("7 of 10 tests, 41 min"), not by habit counts.
 
 ### Lists and tables
 - **List** (`.list`, `.list__row`): a collection where each row reads as a sentence. Whole row is the link.
@@ -152,7 +155,7 @@ All of these are in `styles/components.css` and on `styleguide.html`.
 
 - Every interactive element is reachable by keyboard and shows the focus ring (`--focus-ring`).
 - Icon-only buttons have `aria-label`. Toggles use `aria-pressed`, tabs `aria-selected`, sortable headers `aria-sort`, the current nav item `aria-current`.
-- Color is never the only signal: score bars also differ in how many segments are filled, flags have labels, deltas have signs.
+- Color is never the only signal: habit checks use ✓ and ✗ icons, histories use filled and empty cells, statuses are words, flags have labels, deltas have signs.
 - Click targets are at least 28px tall.
 
 ## Don't
