@@ -19,6 +19,7 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .icon { width: 16px; height: 16px; flex: none; }
 .num { font-variant-numeric: tabular-nums; }
 .mono { font-family: var(--font-mono); }
+[hidden] { display: none !important; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- Typography roles ---------- */
