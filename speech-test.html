@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speech test · Solve Log</title>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<style>
+  /* Page layout only. Everything visual comes from the design system. */
+  .page { max-width: 880px; margin: 0 auto; padding: var(--space-10) var(--space-6) var(--space-12); }
+  .page > header { margin-bottom: var(--space-8); }
+  .page > header p { margin-top: var(--space-2); }
+  .block { margin-bottom: var(--space-8); }
+  .block > h2 { margin-bottom: var(--space-1); }
+  .block > .t-secondary { margin-bottom: var(--space-4); max-width: 68ch; }
+  .setup { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--space-4) var(--space-6); align-items: start; }
+  .setup > .label { padding-top: 6px; font-weight: var(--weight-medium); }
+  .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .script { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .script li { counter-increment: s; display: grid; grid-template-columns: 28px minmax(0, 1fr); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border-subtle); font-size: var(--text-md); line-height: var(--leading-md); }
+  .script li:first-child { border-top: 0; }
+  .script li::before { content: counter(s); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+  .script li[aria-current="true"] { background: var(--accent-soft); }
+  .bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-subtle); }
+  .bar .grow { flex: 1; }
+  .live { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-subtle); min-height: 48px; font-size: var(--text-md); line-height: var(--leading-md); color: var(--text-secondary); }
+  .live .interim { color: var(--text-tertiary); }
+  .compare { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px var(--space-2); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border-subtle); font-size: var(--text-sm); }
+  .compare:first-child { border-top: 0; }
+  .compare .n { color: var(--text-tertiary); grid-row: span 2; }
+  .compare .heard { color: var(--text-secondary); }
+  .miss { background: var(--cost-soft); color: var(--cost-text); border-radius: 3px; padding: 0 2px; }
+  .scratch { width: 100%; min-height: 160px; font-family: var(--font-mono); font-size: var(--text-sm); line-height: 20px; border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; padding: var(--space-3) var(--space-4); resize: vertical; background: var(--slate-2); }
+  .scratch:focus-visible { box-shadow: none; background: var(--bg-surface); }
+  .log { font: var(--text-xs)/18px var(--font-mono); color: var(--text-secondary); padding: var(--space-3) var(--space-4); max-height: 200px; overflow: auto; white-space: pre-wrap; }
+  .toast-wrap { position: fixed; left: 50%; bottom: var(--space-6); transform: translateX(-50%); z-index: 40; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div class="breadcrumb"><span>Solve Log</span><i data-icon="chevron-right"></i><span>Speech test</span></div>
+    <h1 class="t-page-title" style="margin-top:var(--space-2)">Speech test</h1>
+    <p class="t-body t-secondary">Checks whether your browser's speech recognition is good enough to review interview attempts. Nothing is saved or sent anywhere except the speech service you pick below. When you're done, copy the results and paste them into the chat with Claude.</p>
+  </header>
+
+  <div id="support" class="block" hidden></div>
+
+  <!-- Setup -->
+  <section class="block">
+    <h2 class="t-section">Setup</h2>
+    <p class="t-secondary">Run each test once with each setup you can, so you can compare them.</p>
+    <div class="panel panel__body">
+      <div class="setup">
+        <span class="label">Recognition</span>
+        <div>
+          <div class="segmented" role="group" aria-label="Where speech is recognized" id="engine">
+            <button aria-pressed="true" data-v="cloud">Google's servers</button>
+            <button aria-pressed="false" data-v="local">On this computer</button>
+          </div>
+          <div class="field__help" id="engineHelp" style="margin-top:6px">Audio is sent to Google to transcribe. Works in Chrome and Edge.</div>
+          <div class="row" id="localRow" style="margin-top:8px" hidden><span class="t-secondary" id="localStatus"></span><button class="btn btn--sm" id="installBtn" hidden><i data-icon="external-link"></i>Download the speech model</button></div>
+        </div>
+        <span class="label">Code-word hints</span>
+        <div>
+          <div class="segmented" role="group" aria-label="Code-word hints" id="hints">
+            <button aria-pressed="false" data-v="off">Off</button>
+            <button aria-pressed="true" data-v="on">On</button>
+          </div>
+          <div class="field__help" id="hintsHelp" style="margin-top:6px">Tells the recognizer to expect words like defaultdict, enumerate and linearity.</div>
+        </div>
+        <span class="label">Microphone</span>
+        <div class="row"><button class="btn" id="micBtn"><i data-icon="mic"></i>Allow microphone</button><span class="t-secondary" id="micStatus">Chrome will ask for permission the first time.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Test 1 -->
+  <section class="block">
+    <h2 class="t-section">Test 1: Read aloud</h2>
+    <p class="t-secondary">About 2 minutes. Read each sentence at your normal interview pace, the way you'd say it out loud. This measures accuracy on the words that matter most: code terms and math.</p>
+    <div class="panel">
+      <ol class="script" id="script"></ol>
+      <div class="live" id="readLive" hidden></div>
+      <div class="bar">
+        <span class="listening" data-state="off" id="readListen">Not listening</span>
+        <span class="grow"></span>
+        <button class="btn btn--primary" id="readBtn"><i data-icon="mic"></i>Start reading</button>
+      </div>
+    </div>
+    <div id="readResult" style="margin-top:var(--space-4)" hidden></div>
+  </section>
+
+  <!-- Test 2 -->
+  <section class="block">
+    <h2 class="t-section">Test 2: Practice session</h2>
+    <p class="t-secondary">About 10 minutes. Talk through a real problem the way you would in an interview, and type code below while you talk, since that's when recognition tends to drop out. The transcript stays hidden until you stop, just like in the real workspace. This measures how often recognition stops, how long the gaps are, and how the transcript reads.</p>
+    <div class="panel">
+      <div class="bar" style="border-top:0">
+        <span class="listening" data-state="off" id="sessListen">Not listening</span>
+        <span class="timer" id="sessTimer">0:00</span>
+        <span class="grow"></span>
+        <button class="btn btn--primary" id="sessBtn"><i data-icon="play"></i>Start session</button>
+      </div>
+      <textarea class="scratch" id="scratch" spellcheck="false" aria-label="Scratch editor, not saved" placeholder="Type code here while you talk. This isn't saved."></textarea>
+    </div>
+    <div id="sessResult" style="margin-top:var(--space-4)" hidden></div>
+  </section>
+
+  <!-- Results -->
+  <section class="block" id="runsBlock" hidden>
+    <h2 class="t-section">Results so far</h2>
+    <p class="t-secondary">Every run from this page visit. Copy them and paste them into the chat with Claude.</p>
+    <table class="table" id="runsTable">
+      <thead><tr><th>Test</th><th>Recognition</th><th>Hints</th><th class="num">Code terms heard</th><th class="num">Word accuracy</th><th class="num">Restarts</th><th class="num">Gap time</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row" style="margin-top:var(--space-3)"><button class="btn btn--primary" id="copyBtn"><i data-icon="copy"></i>Copy results for Claude</button><button class="btn btn--ghost" id="dlBtn">Download as a file</button></div>
+  </section>
+</main>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="assets/icons.js"></script>
+<script>
+/* ---------- Content ---------- */
+const SCRIPT = [
+  "I'll use a defaultdict of int to count each merchant, then sort by count descending.",
+  "The header row maps each column name to its index with enumerate.",
+  "If the line is blank, I'll skip it and continue to the next row.",
+  "This runs in O of n log n time and O of n space because of the sort.",
+  "I'll store the amount as integer cents instead of a float to avoid rounding errors.",
+  "Let me print what csv dot reader returns to check how it splits the commas.",
+  "The probability of reaching six is one point five cubed minus one, over one point five to the sixth minus one.",
+  "By linearity of expectation, the expected number of fixed points in a random permutation is one.",
+];
+const TERMS = ["defaultdict","int","merchant","descending","header","column","index","enumerate","blank","continue","log","space","sort","integer","cents","float","rounding","print","csv","reader","commas","probability","cubed","sixth","linearity","expectation","fixed","permutation"];
+const HINT_PHRASES = ["defaultdict","enumerate","csv","csv dot reader","O of n","log n","integer cents","linearity of expectation","permutation","hash map","dictionary","isdigit","strip","split","lambda","sorted","heapq","deque","Decimal","list comprehension","edge case","dry run","brute force","time complexity","space complexity","conditional probability","expected value","sample space","independent","Bayes"];
+const NUMWORDS = {"0":"zero","1":"one","2":"two","3":"three","4":"four","5":"five","6":"six","7":"seven","8":"eight","9":"nine","10":"ten"};
+
+/* ---------- Helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+function toast(msg) {
+  const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = msg;
+  $("#toastWrap").appendChild(el); setTimeout(() => el.remove(), 3000);
+}
+function words(s) {
+  return s.toLowerCase()
+    .replace(/(\d)\.(\d)/g, "$1 point $2")
+    .replace(/o\s*\(\s*n\s*\)/g, "o of n").replace(/o\s*\(\s*n\s*log\s*n\s*\)/g, "o of n log n")
+    .replace(/[^a-z0-9' ]+/g, " ")
+    .split(/\s+/).filter(Boolean).map((w) => NUMWORDS[w] || w);
+}
+function alignMiss(ref, hyp) { // word-level edit distance; returns errors and which ref words were missed
+  const n = ref.length, m = hyp.length, d = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = 0; i <= n; i++) d[i][0] = i; for (let j = 0; j <= m; j++) d[0][j] = j;
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (ref[i - 1] === hyp[j - 1] ? 0 : 1));
+  const missed = new Set(); let i = n, j = m;
+  while (i > 0 && j > 0) {
+    if (ref[i - 1] === hyp[j - 1] && d[i][j] === d[i - 1][j - 1]) { i--; j--; }
+    else if (d[i][j] === d[i - 1][j - 1] + 1) { missed.add(i - 1); i--; j--; }
+    else if (d[i][j] === d[i - 1][j] + 1) { missed.add(i - 1); i--; }
+    else j--;
+  }
+  while (i > 0) { missed.add(i - 1); i--; }
+  return { errors: d[n][m], missed };
+}
+
+/* ---------- Settings ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const settings = { engine: "cloud", hints: true };
+const phrasesSupported = !!(SR && "phrases" in SR.prototype && window.SpeechRecognitionPhrase);
+const localSupported = !!(SR && typeof SR.available === "function");
+
+function segmented(id, key, onChange) {
+  $(id).querySelectorAll("button").forEach((b) => b.onclick = () => {
+    $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    settings[key] = b.dataset.v === "on" ? true : b.dataset.v === "off" ? false : b.dataset.v;
+    onChange && onChange();
+  });
+}
+async function refreshLocal() {
+  const row = $("#localRow");
+  if (settings.engine !== "local") { row.hidden = true; $("#engineHelp").textContent = "Audio is sent to Google to transcribe. Works in Chrome and Edge."; return; }
+  $("#engineHelp").textContent = "Audio never leaves this computer. Needs a one-time model download.";
+  row.hidden = false; $("#installBtn").hidden = true;
+  if (!localSupported) { $("#localStatus").textContent = "This browser doesn't support on-device recognition. Update Chrome to try it."; return; }
+  try {
+    const st = await SR.available({ langs: ["en-US"], processLocally: true });
+    $("#localStatus").textContent = { available: "Ready on this computer.", downloadable: "The speech model isn't downloaded yet.", downloading: "The speech model is downloading.", unavailable: "Not available on this computer." }[st] || st;
+    $("#installBtn").hidden = st !== "downloadable";
+  } catch (e) { $("#localStatus").textContent = "Couldn't check on-device support: " + e.message; }
+}
+$("#installBtn").onclick = async () => {
+  const b = $("#installBtn"); b.setAttribute("aria-busy", "true");
+  try { const ok = await SR.install({ langs: ["en-US"], processLocally: true }); toast(ok ? "Speech model downloaded" : "Download didn't finish"); }
+  catch (e) { toast("Download failed: " + e.message); }
+  b.removeAttribute("aria-busy"); refreshLocal();
+};
+segmented("#engine", "engine", refreshLocal);
+segmented("#hints", "hints");
+if (!phrasesSupported) $("#hintsHelp").textContent = "This browser ignores code-word hints, so On and Off will behave the same.";
+
+$("#micBtn").onclick = async () => {
+  try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); $("#micStatus").textContent = "Microphone allowed."; $("#micBtn").hidden = true; }
+  catch (e) { $("#micStatus").innerHTML = `<span class="field__error">Microphone blocked. Allow it from the icon at the left of the address bar, then reload.</span>`; }
+};
+
+if (!SR) {
+  $("#support").hidden = false;
+  $("#support").innerHTML = `<div class="alert alert--cost"><i data-icon="circle-alert"></i><span>This browser has no speech recognition. Open this page in Chrome or Edge on your laptop.</span></div>`;
+}
+
+/* ---------- Recognizer with auto-restart and logging ---------- */
+function makeSession({ onFinal, onInterim, onState }) {
+  const s = { running: false, t0: 0, finals: [], events: [], restarts: 0, gapMs: 0, lastEnd: null, speechMs: 0, speechStart: null, rec: null, errors: {} };
+  const now = () => (performance.now() - s.t0) / 1000;
+  const log = (type, detail = "") => s.events.push({ t: +now().toFixed(1), type, detail });
+  function build() {
+    const r = new SR();
+    r.lang = "en-US"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    if (settings.engine === "local" && "processLocally" in r) r.processLocally = true;
+    if (settings.hints && phrasesSupported) {
+      try { r.phrases = HINT_PHRASES.map((p) => new SpeechRecognitionPhrase(p, 5.0)); } catch (e) { log("hints-failed", e.message); }
+    }
+    r.onstart = () => { if (s.lastEnd != null) { s.gapMs += performance.now() - s.lastEnd; log("restarted", `gap ${((performance.now() - s.lastEnd) / 1000).toFixed(1)}s`); s.lastEnd = null; } onState("on"); };
+    r.onspeechstart = () => { s.speechStart = performance.now(); };
+    r.onspeechend = () => { if (s.speechStart) { s.speechMs += performance.now() - s.speechStart; s.speechStart = null; } };
+    r.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        if (res.isFinal) { const f = { t: +now().toFixed(1), text: res[0].transcript.trim(), conf: res[0].confidence ? +res[0].confidence.toFixed(2) : null }; if (f.text) { s.finals.push(f); onFinal(f); } }
+        else interim += res[0].transcript;
+      }
+      onInterim(interim);
+    };
+    r.onerror = (e) => { s.errors[e.error] = (s.errors[e.error] || 0) + 1; log("error", e.error + (e.message ? `: ${e.message}` : ""));
+      if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "language-not-supported") { s.running = false; onState("blocked", e.error); } };
+    r.onend = () => {
+      if (s.speechStart) { s.speechMs += performance.now() - s.speechStart; s.speechStart = null; }
+      if (!s.running) { onState("off"); return; }
+      s.lastEnd = performance.now(); s.restarts++; log("stopped by browser");
+      onState("restarting");
+      setTimeout(() => { if (!s.running) return; try { s.rec = build(); s.rec.start(); } catch (err) { log("restart-failed", err.message); } }, 150);
+    };
+    return r;
+  }
+  s.start = () => { s.running = true; s.t0 = performance.now(); s.rec = build(); log("start", `${settings.engine}, hints ${settings.hints && phrasesSupported ? "on" : "off"}`); s.rec.start(); };
+  s.stop = () => { s.running = false; log("stop"); try { s.rec && s.rec.stop(); } catch (e) {} s.duration = now(); };
+  return s;
+}
+function setListen(el, state, err) {
+  const map = { on: ["on", "Listening"], off: ["off", "Not listening"], restarting: ["off", "Reconnecting"], blocked: ["off", "Blocked"] };
+  const [st, label] = map[state] || ["off", state]; el.dataset.state = st; el.textContent = label;
+  if (state === "blocked") toast(err === "not-allowed" ? "Microphone blocked. Allow it and try again." : "Speech recognition isn't available: " + err);
+}
+
+/* ---------- Runs ---------- */
+const runs = [];
+function addRun(run) {
+  runs.push(run); $("#runsBlock").hidden = false;
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${run.test === "read" ? "Read aloud" : "Practice session"}</td><td>${run.engine === "local" ? "On this computer" : "Google's servers"}</td><td>${run.hints ? "On" : "Off"}</td><td class="num">${run.termsHeard != null ? `${run.termsHeard} of ${run.termsTotal}` : "–"}</td><td class="num">${run.wordAccuracy != null ? run.wordAccuracy + "%" : "–"}</td><td class="num">${run.restarts}</td><td class="num">${run.gapSeconds}s</td>`;
+  $("#runsTable tbody").appendChild(tr);
+}
+function report() {
+  return { page: "speech-test", userAgent: navigator.userAgent, phrasesSupported, localSupported, runs };
+}
+$("#copyBtn").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(report(), null, 2)); toast("Results copied. Paste them into the chat with Claude."); } catch (e) { toast("Couldn't copy. Use Download instead."); } };
+$("#dlBtn").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(report(), null, 2)], { type: "application/json" })); a.download = "speech-test-results.json"; a.click(); };
+
+/* ---------- Test 1: read aloud ---------- */
+$("#script").innerHTML = SCRIPT.map((s) => `<li>${esc(s)}</li>`).join("");
+let readSess = null;
+$("#readBtn").onclick = () => {
+  if (!SR) return toast("Open this page in Chrome or Edge.");
+  if (readSess && readSess.running) {
+    readSess.stop(); $("#readBtn").innerHTML = '<i data-icon="mic"></i>Start reading'; hydrateIcons($("#readBtn").parentElement);
+    setTimeout(() => finishRead(readSess), 600); return;
+  }
+  $("#readResult").hidden = true; $("#readLive").hidden = false; $("#readLive").innerHTML = '<span class="interim">Start with sentence 1.</span>';
+  let finalText = "";
+  readSess = makeSession({
+    onFinal: (f) => { finalText += " " + f.text; $("#readLive").innerHTML = esc(finalText.trim()); markProgress(finalText); },
+    onInterim: (t) => { $("#readLive").innerHTML = esc(finalText.trim()) + ` <span class="interim">${esc(t)}</span>`; },
+    onState: (st, err) => setListen($("#readListen"), st, err),
+  });
+  readSess.start(); $("#readBtn").innerHTML = '<i data-icon="x"></i>Stop and score'; hydrateIcons($("#readBtn").parentElement);
+};
+function markProgress(text) {
+  const n = words(text).length; let acc = 0, cur = SCRIPT.length - 1;
+  for (let i = 0; i < SCRIPT.length; i++) { acc += words(SCRIPT[i]).length; if (n < acc - 2) { cur = i; break; } }
+  document.querySelectorAll("#script li").forEach((li, i) => li.setAttribute("aria-current", i === cur));
+}
+function finishRead(s) {
+  document.querySelectorAll("#script li").forEach((li) => li.removeAttribute("aria-current"));
+  $("#readLive").hidden = true;
+  const heard = s.finals.map((f) => f.text).join(" ");
+  const ref = words(SCRIPT.join(" ")), hyp = words(heard);
+  const { errors, missed } = alignMiss(ref, hyp);
+  const acc = ref.length ? Math.max(0, Math.round((1 - errors / ref.length) * 100)) : 0;
+  const hypSet = new Set(hyp);
+  const termsHeard = TERMS.filter((t) => hypSet.has(t)), termsMissed = TERMS.filter((t) => !hypSet.has(t));
+  // per-sentence comparison: split hyp roughly by sentence length
+  let offset = 0;
+  const rows = SCRIPT.map((sent, i) => {
+    const w = words(sent); const start = offset; offset += w.length;
+    const marked = w.map((word, k) => missed.has(start + k) ? `<span class="miss">${esc(word)}</span>` : esc(word)).join(" ");
+    return `<div class="compare"><span class="n">${i + 1}</span><span>${marked}</span></div>`;
+  }).join("");
+  $("#readResult").hidden = false;
+  $("#readResult").innerHTML = `
+    <div class="metrics" style="--cols:4;margin-bottom:var(--space-3)">
+      <div class="metric"><div class="metric__label">Code and math terms heard</div><div class="metric__value">${termsHeard.length}<span class="t-meta" style="font-weight:400">of ${TERMS.length}</span></div></div>
+      <div class="metric"><div class="metric__label">Word accuracy (rough)</div><div class="metric__value">${acc}%</div></div>
+      <div class="metric"><div class="metric__label">Times it stopped</div><div class="metric__value">${s.restarts}</div></div>
+      <div class="metric"><div class="metric__label">Time</div><div class="metric__value">${mmss(s.duration)}</div></div>
+    </div>
+    ${termsMissed.length ? `<p class="t-ui t-secondary" style="margin-bottom:var(--space-3)">Terms it missed: ${termsMissed.map((t) => `<span class="tag">${esc(t)}</span>`).join(" ")}</p>` : `<p class="t-ui" style="margin-bottom:var(--space-3);color:var(--pass-text)">It heard every code and math term.</p>`}
+    <div class="list"><div class="panel__header">Script, with words it got wrong or missed highlighted</div>${rows}
+      <div class="compare"><span class="n"></span><span class="heard"><b style="font-weight:500;color:var(--text-primary)">What it heard:</b> ${esc(heard) || "Nothing"}</span></div></div>
+    <p class="t-meta" style="margin-top:var(--space-2)">Word accuracy is rough: "6" versus "six" or "O(n)" versus "O of n" count as errors even though they're fine. The terms count is the number that matters.</p>`;
+  hydrateIcons($("#readResult"));
+  addRun({ test: "read", engine: settings.engine, hints: settings.hints && phrasesSupported, termsHeard: termsHeard.length, termsTotal: TERMS.length, termsMissed, wordAccuracy: acc, restarts: s.restarts, gapSeconds: +(s.gapMs / 1000).toFixed(1), durationSeconds: +s.duration.toFixed(1), heard, errors: s.errors, events: s.events });
+}
+
+/* ---------- Test 2: practice session ---------- */
+let sess = null, tick = null;
+$("#sessBtn").onclick = () => {
+  if (!SR) return toast("Open this page in Chrome or Edge.");
+  if (sess && sess.running) {
+    sess.stop(); clearInterval(tick); $("#sessBtn").innerHTML = '<i data-icon="play"></i>Start session'; hydrateIcons($("#sessBtn").parentElement);
+    setTimeout(() => finishSession(sess), 600); return;
+  }
+  $("#sessResult").hidden = true;
+  sess = makeSession({ onFinal: () => {}, onInterim: () => {}, onState: (st, err) => setListen($("#sessListen"), st, err) });
+  sess.start();
+  tick = setInterval(() => { $("#sessTimer").textContent = mmss((performance.now() - sess.t0) / 1000); }, 500);
+  $("#sessBtn").innerHTML = '<i data-icon="pause"></i>Stop session'; hydrateIcons($("#sessBtn").parentElement);
+  $("#scratch").focus();
+};
+function finishSession(s) {
+  const f = s.finals;
+  const wordsCount = f.reduce((n, x) => n + x.text.split(/\s+/).length, 0);
+  let longest = { len: 0, at: 0 }, prev = 0;
+  for (const x of f) { if (x.t - prev > longest.len) longest = { len: x.t - prev, at: prev }; prev = x.t; }
+  if (s.duration - prev > longest.len) longest = { len: s.duration - prev, at: prev };
+  const talkPct = s.duration ? Math.min(100, Math.round((s.speechMs / 1000) / s.duration * 100)) : 0;
+  const lowConf = f.filter((x) => x.conf != null && x.conf < 0.6).length;
+  $("#sessResult").hidden = false;
+  $("#sessResult").innerHTML = `
+    <div class="metrics" style="--cols:5;margin-bottom:var(--space-3)">
+      <div class="metric"><div class="metric__label">Length</div><div class="metric__value">${mmss(s.duration)}</div></div>
+      <div class="metric"><div class="metric__label">Words heard</div><div class="metric__value">${wordsCount}</div></div>
+      <div class="metric"><div class="metric__label">Times it stopped</div><div class="metric__value">${s.restarts}</div></div>
+      <div class="metric"><div class="metric__label">Time lost to restarts</div><div class="metric__value">${(s.gapMs / 1000).toFixed(1)}s</div></div>
+      <div class="metric"><div class="metric__label">Longest gap in transcript</div><div class="metric__value">${mmss(longest.len)}</div></div>
+    </div>
+    <p class="t-ui t-secondary" style="margin-bottom:var(--space-3)">Talk time about ${talkPct}%. ${lowConf} of ${f.length} phrases were low confidence.${Object.keys(s.errors).length ? " Errors: " + Object.entries(s.errors).map(([k, v]) => `<span class="tag">${esc(k)} ×${v}</span>`).join(" ") : ""}</p>
+    <div class="panel" style="padding:4px 0;max-height:420px;overflow:auto">${f.length ? f.map((x) => `<div class="transcript-line"><span class="transcript-line__time">${mmss(x.t)}</span><span class="transcript-line__text">${esc(x.text)}</span></div>`).join("") : '<div class="empty"><div class="empty__title">No speech was transcribed</div><div class="empty__body">Check that the microphone is allowed and that Listening shows while you talk.</div></div>'}</div>
+    <details class="disclosure panel" style="margin-top:var(--space-3)"><summary><i data-icon="chevron-right"></i>Event log</summary><div class="log">${s.events.map((e) => `${mmss(e.t)}  ${e.type}${e.detail ? "  " + esc(e.detail) : ""}`).join("\n")}</div></details>`;
+  hydrateIcons($("#sessResult"));
+  addRun({ test: "session", engine: settings.engine, hints: settings.hints && phrasesSupported, termsHeard: null, termsTotal: null, wordAccuracy: null, restarts: s.restarts, gapSeconds: +(s.gapMs / 1000).toFixed(1), durationSeconds: +s.duration.toFixed(1), words: wordsCount, talkPct, longestGapSeconds: +longest.len.toFixed(1), lowConfidencePhrases: lowConf, transcript: f, errors: s.errors, events: s.events });
+}
+
+hydrateIcons();
+</script>
+</body>
+</html>
