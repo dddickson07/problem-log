@@ -6,6 +6,18 @@ Personal interview-practice app: problems, timed attempts with voice transcripts
 - How Claude grades attempts: `docs/rubric.md`
 - How the app looks: `docs/design-system.md`
 
+## Code layout
+
+- `index.html`: app shell; loads `styles/`, `assets/icons.js` and `js/main.js` (ES modules, no build step)
+- `js/main.js`: sign-in gate, routes, sidebar shell
+- `js/router.js`: hash routes (`#/problems/:id/solve`)
+- `js/firebase.js`, `js/config.js`: Firebase setup and public settings
+- `js/ui/`: `dom.js` (escaping `html` template), `components.js` (renderers for style guide components), `toast.js`
+- `js/pages/`: one module per page; each exports `render(params, query, user)` returning `{ title, content, layout?, mount? }`
+- `styles/app.css`: layout only (shell, page containers, grids)
+- `legacy/`: the previous version of the site, kept for reference
+- Preview without sign-in or data: open `index.html?preview` from a local file or localhost
+
 ## UI rules
 
 Before writing or changing any UI:

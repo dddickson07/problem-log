@@ -1,0 +1,71 @@
+/*
+  App layout: the shell, page containers and per-page grids. Layout only; every
+  visual value comes from tokens.css and every component from components.css.
+*/
+
+/* ---------- Shell ---------- */
+.shell { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100vh; }
+.shell__side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-3); border-right: 1px solid var(--border-subtle); background: var(--bg-app); }
+.shell__brand { display: block; padding: var(--space-1) var(--space-2); font-weight: var(--weight-semibold); color: var(--text-primary); }
+.shell__brand:hover { text-decoration: none; }
+.shell__foot { position: relative; margin-top: auto; }
+.shell__account { width: 100%; justify-content: flex-start; }
+.shell__menu { position: absolute; left: 0; bottom: calc(100% + var(--space-1)); width: 100%; }
+.shell__main { min-width: 0; outline: none; }
+
+/* ---------- Page container ---------- */
+.page { max-width: var(--content-max); margin: 0 auto; padding: var(--space-8) var(--space-8) var(--space-12); }
+.page-head { margin-bottom: var(--space-6); }
+.page-head .breadcrumb { margin-bottom: var(--space-2); }
+.page-head__row { display: flex; align-items: center; gap: var(--space-3); }
+.page-head__row h1 { flex: 1; min-width: 0; }
+.page-head__actions { display: flex; gap: var(--space-2); }
+.page-section { margin-top: var(--space-8); }
+.page-section__head { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-3); }
+.page-section__head h2 { flex: 1; }
+.toolbar { display: flex; gap: var(--space-2); margin: var(--space-4) 0 var(--space-3); }
+.toolbar .input-group { flex: 1; }
+.toolbar .select { width: auto; }
+.two-col { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-6); align-items: start; }
+
+/* ---------- List row grids ---------- */
+.row--attempt { grid-template-columns: minmax(0, 1fr) 120px 220px 140px; }
+.row--problem { grid-template-columns: minmax(0, 1fr) 120px 90px 220px 100px; }
+
+/* ---------- Gate (sign-in, errors) ---------- */
+.gate { display: grid; place-items: center; min-height: 100vh; padding: var(--space-6); }
+.gate__panel { width: 100%; max-width: 420px; }
+
+/* ---------- Workspace ---------- */
+.ws { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; background: var(--bg-surface); }
+.ws__bar { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.ws__title { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.ws__spacer { flex: 1; }
+.ws__body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 0; }
+.ws__prompt { overflow: auto; padding: var(--space-5) var(--space-6); border-right: 1px solid var(--border-subtle); }
+.ws__prompt .parts { margin-bottom: var(--space-4); }
+.ws__prompt h2 { margin-bottom: var(--space-2); }
+.ws__prompt .t-body + .t-body { margin-top: var(--space-3); }
+.ws__prompt .code-block { margin: var(--space-3) 0; }
+.ws__work { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
+.ws__editor { min-height: 0; overflow: auto; background: var(--slate-2); }
+.ws__runbar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border-subtle); }
+.ws__console { height: 140px; overflow: auto; border-top: 1px solid var(--border-subtle); }
+
+/* ---------- Toasts ---------- */
+.toast-region { position: fixed; left: 50%; bottom: var(--space-6); transform: translateX(-50%); z-index: 40; display: grid; gap: var(--space-2); justify-items: center; }
+
+/* ---------- Small screens: reading pages only ---------- */
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .shell__brand { display: none; }
+  .shell__side { position: static; height: auto; flex-direction: row; align-items: center; padding: var(--space-2) var(--space-3); border-right: 0; border-bottom: 1px solid var(--border-subtle); overflow-x: auto; }
+  .shell__side .nav { display: flex; }
+  .shell__foot { margin-top: 0; margin-left: auto; }
+  .shell__account span { display: none; }
+  .shell__menu { left: auto; right: 0; bottom: auto; top: calc(100% + var(--space-1)); width: 220px; }
+  .page { padding: var(--space-5) var(--space-4) var(--space-10); }
+  .two-col { grid-template-columns: 1fr; }
+  .row--attempt, .row--problem { grid-template-columns: minmax(0, 1fr) auto; }
+  .row--attempt > :nth-child(n+3), .row--problem > :nth-child(n+3) { display: none; }
+}
