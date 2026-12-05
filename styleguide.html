@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style guide · Solve Log</title>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<style>
+  /* Layout for this page only. Not part of the design system. */
+  .sg { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100vh; }
+  .sg-side { position: sticky; top: 0; height: 100vh; padding: var(--space-4) var(--space-3); border-right: 1px solid var(--border-subtle); overflow: auto; }
+  .sg-side h1 { font-size: var(--text-sm); font-weight: var(--weight-semibold); padding: var(--space-1) var(--space-2) var(--space-4); }
+  .sg-side .group { margin: var(--space-4) var(--space-2) var(--space-1); font-size: var(--text-xs); color: var(--text-tertiary); }
+  .sg-main { padding: var(--space-8) var(--space-10) 120px; max-width: 1160px; }
+  .sg-section { padding: var(--space-8) 0; border-top: 1px solid var(--border-subtle); scroll-margin-top: 0; }
+  .sg-section:first-of-type { border-top: 0; padding-top: 0; }
+  .sg-section > h2 { font-size: var(--text-lg); line-height: var(--leading-lg); font-weight: var(--weight-semibold); }
+  .sg-section > p { margin: var(--space-1) 0 var(--space-6); color: var(--text-secondary); max-width: 72ch; font-size: var(--text-md); line-height: var(--leading-md); }
+  .sg-item { margin-bottom: var(--space-8); }
+  .sg-item > h3 { font-size: var(--text-sm); font-weight: var(--weight-semibold); margin-bottom: var(--space-1); }
+  .sg-item > .note { font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-3); max-width: 72ch; }
+  .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .sg-cap { font-size: var(--text-xs); color: var(--text-tertiary); margin-top: var(--space-1); }
+  .sg-grid { display: grid; gap: var(--space-4); }
+  .swatch { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--space-3); align-items: center; }
+  .swatch i { width: 40px; height: 40px; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px rgba(28,32,36,.08); }
+  .swatch b { display: block; font-weight: var(--weight-medium); }
+  .swatch span { font-size: var(--text-xs); color: var(--text-tertiary); }
+  .type-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--space-4); align-items: baseline; padding: var(--space-2) 0; border-top: 1px solid var(--border-subtle); }
+  .space-bar { height: 12px; background: var(--indigo-4); border-radius: 2px; }
+  .dodont { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); }
+  .dodont h4 { margin: 0 0 var(--space-2); font-size: var(--text-sm); display: flex; gap: 6px; align-items: center; }
+  .dodont .do h4 { color: var(--pass-text); } .dodont .dont h4 { color: var(--cost-text); }
+</style>
+</head>
+<body>
+<div class="sg">
+<aside class="sg-side">
+  <h1>Solve Log style guide</h1>
+  <div class="group">Foundations</div>
+  <nav class="nav">
+    <a class="nav-item" href="#color">Color</a>
+    <a class="nav-item" href="#type">Type</a>
+    <a class="nav-item" href="#space">Space, shape, elevation</a>
+    <a class="nav-item" href="#icons">Icons</a>
+  </nav>
+  <div class="group">Components</div>
+  <nav class="nav">
+    <a class="nav-item" href="#actions">Actions</a>
+    <a class="nav-item" href="#inputs">Inputs</a>
+    <a class="nav-item" href="#navigation">Navigation</a>
+    <a class="nav-item" href="#labels">Labels and status</a>
+    <a class="nav-item" href="#scores">Scores and trends</a>
+    <a class="nav-item" href="#lists">Lists and tables</a>
+    <a class="nav-item" href="#replay">Replay</a>
+    <a class="nav-item" href="#workspace">Workspace</a>
+    <a class="nav-item" href="#feedback">Feedback</a>
+  </nav>
+  <div class="group">Rules</div>
+  <nav class="nav"><a class="nav-item" href="#rules">Do and don't</a></nav>
+</aside>
+
+<main class="sg-main">
+
+<!-- ================= COLOR ================= -->
+<section class="sg-section" id="color">
+  <h2>Color</h2>
+  <p>The interface is gray. Color appears only when it means something, and each color has one meaning. If a new screen seems to need another color, it needs a different solution instead.</p>
+
+  <div class="sg-item"><h3>Surfaces and text</h3>
+    <div class="sg-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div class="swatch"><i style="background:var(--bg-app)"></i><div><b>bg-app</b><span>Page canvas</span></div></div>
+      <div class="swatch"><i style="background:var(--bg-surface)"></i><div><b>bg-surface</b><span>Panels, tables, inputs</span></div></div>
+      <div class="swatch"><i style="background:var(--bg-subtle)"></i><div><b>bg-subtle</b><span>Code, wells, counters</span></div></div>
+      <div class="swatch"><i style="background:var(--bg-hover)"></i><div><b>bg-hover</b><span>Hovered rows and ghost buttons</span></div></div>
+      <div class="swatch"><i style="background:var(--text-primary)"></i><div><b>text-primary</b><span>Titles, body, values</span></div></div>
+      <div class="swatch"><i style="background:var(--text-secondary)"></i><div><b>text-secondary</b><span>Supporting copy</span></div></div>
+      <div class="swatch"><i style="background:var(--text-tertiary)"></i><div><b>text-tertiary</b><span>Metadata only</span></div></div>
+      <div class="swatch"><i style="background:var(--border-default)"></i><div><b>border-default</b><span>Panel and input outlines</span></div></div>
+    </div>
+  </div>
+
+  <div class="sg-item"><h3>Meaning colors</h3>
+    <div class="note">Each is a set: solid for small marks (dots, bars, flags), soft for backgrounds, text for words. A color never appears as decoration.</div>
+    <div class="sg-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div class="swatch"><i style="background:var(--accent-solid)"></i><div><b>Accent (indigo)</b><span>Interaction only: focus, selection, links, the playhead</span></div></div>
+      <div class="swatch"><i style="background:var(--cost-solid)"></i><div><b>Cost (red)</b><span>Would cost you in a real round, failed, mock mode, recording</span></div></div>
+      <div class="swatch"><i style="background:var(--below-solid)"></i><div><b>Below the bar (amber)</b><span>Scores 1–2, worth fixing, waiting for review</span></div></div>
+      <div class="swatch"><i style="background:var(--pass-solid)"></i><div><b>Pass (green)</b><span>Tests passed, went well, improving. Nothing else.</span></div></div>
+    </div>
+  </div>
+
+  <div class="sg-item"><h3>Section markers</h3>
+    <div class="note">The only colors that label categories. Always a 6px dot beside the word, never a filled background.</div>
+    <div class="sg-row"><span class="section-label section-label--practical">Practical</span><span class="section-label section-label--algorithms">Algorithms</span><span class="section-label section-label--probability">Probability</span></div>
+  </div>
+</section>
+
+<!-- ================= TYPE ================= -->
+<section class="sg-section" id="type">
+  <h2>Type</h2>
+  <p>IBM Plex Sans for the interface and IBM Plex Mono for code, timestamps and tags. Hierarchy comes from size and weight, not from boxes or color. Three weights: regular, medium for controls and row titles, semibold for headings.</p>
+  <div class="type-row"><span class="t-meta">Page title · 20/28 semibold</span><span class="t-page-title">Problems</span></div>
+  <div class="type-row"><span class="t-meta">Panel title · 16/24 semibold</span><span style="font-size:var(--text-lg);line-height:var(--leading-lg);font-weight:600">What would cost you in a real round</span></div>
+  <div class="type-row"><span class="t-meta">Section · 14/22 semibold</span><span class="t-section">Recent attempts</span></div>
+  <div class="type-row"><span class="t-meta">Body · 14/22 regular</span><span class="t-body">The export now arrives with columns in any order and may include extra columns. Blank lines should be ignored.</span></div>
+  <div class="type-row"><span class="t-meta">UI · 13/20 regular and medium</span><span class="t-ui"><b style="font-weight:500">KYC validator</b> <span class="t-secondary">Reached part 3 of 4</span></span></div>
+  <div class="type-row"><span class="t-meta">Meta · 12/16 regular</span><span class="t-meta">2 days ago, 41 min</span></div>
+  <div class="type-row"><span class="t-meta">Mono · 13/20</span><span class="mono">col = {name: i for i, name in enumerate(header)}</span></div>
+  <div class="type-row"><span class="t-meta">Big number · 28/34 semibold</span><span style="font-size:var(--text-2xl);line-height:var(--leading-2xl);font-weight:600" class="num">2.4</span></div>
+</section>
+
+<!-- ================= SPACE ================= -->
+<section class="sg-section" id="space">
+  <h2>Space, shape, elevation</h2>
+  <p>Everything sits on a 4px grid. Related things are 4–8px apart, separate groups 24–32px. Corners get rounder as things get bigger. Only things that float above the page have a shadow.</p>
+  <div class="sg-item"><h3>Spacing scale</h3>
+    <div class="sg-grid" style="grid-template-columns:80px 1fr;gap:6px 16px;max-width:520px;align-items:center">
+      <span class="t-meta">space-1 · 4</span><div class="space-bar" style="width:4px"></div>
+      <span class="t-meta">space-2 · 8</span><div class="space-bar" style="width:8px"></div>
+      <span class="t-meta">space-3 · 12</span><div class="space-bar" style="width:12px"></div>
+      <span class="t-meta">space-4 · 16</span><div class="space-bar" style="width:16px"></div>
+      <span class="t-meta">space-6 · 24</span><div class="space-bar" style="width:24px"></div>
+      <span class="t-meta">space-8 · 32</span><div class="space-bar" style="width:32px"></div>
+      <span class="t-meta">space-12 · 48</span><div class="space-bar" style="width:48px"></div>
+    </div>
+  </div>
+  <div class="sg-item"><h3>Radius and elevation</h3>
+    <div class="sg-row" style="gap:24px;align-items:flex-start">
+      <div><span class="tag">radius-sm 4</span><div class="sg-cap">Chips, tags, kbd</div></div>
+      <div><button class="btn">radius-md 6</button><div class="sg-cap">Buttons, inputs, menus</div></div>
+      <div><div class="panel" style="width:140px;height:56px"></div><div class="sg-cap">radius-lg 8: panels, tables</div></div>
+      <div><div class="menu" style="width:160px;height:56px"></div><div class="sg-cap">shadow-popover: menus only</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ICONS ================= -->
+<section class="sg-section" id="icons">
+  <h2>Icons</h2>
+  <p>Lucide, outline, 16px, 1.75 stroke, in the text color of what they sit next to. An icon goes with a label unless the action is universal (close, copy, more), and icon-only buttons always have a tooltip and an accessible name.</p>
+  <div class="sg-row" style="gap:18px;color:var(--text-secondary)" id="iconRow"></div>
+</section>
+
+<!-- ================= ACTIONS ================= -->
+<section class="sg-section" id="actions">
+  <h2>Actions</h2>
+  <p>One primary button per screen: the thing you came to do. Everything else is secondary or ghost. Labels start with a verb.</p>
+  <div class="sg-item"><h3>Buttons</h3>
+    <div class="sg-row">
+      <button class="btn btn--primary"><i data-icon="play"></i>Start mock</button>
+      <button class="btn">Practice</button>
+      <button class="btn btn--ghost">Cancel</button>
+      <button class="btn btn--icon" aria-label="Copy link" title="Copy link"><i data-icon="copy"></i></button>
+      <button class="btn btn--primary" aria-busy="true">Saving</button>
+      <button class="btn btn--sm">Approve</button>
+      <button class="btn btn--sm btn--ghost">Dismiss</button>
+    </div>
+    <div class="sg-cap">Primary · Secondary · Ghost · Icon · Loading · Small</div>
+  </div>
+  <div class="sg-item"><h3>Keyboard hints</h3>
+    <div class="sg-row"><span class="t-secondary">Run examples</span><span class="kbd">Ctrl</span><span class="kbd">Enter</span><span class="t-secondary" style="margin-left:16px">Search</span><span class="kbd">/</span></div>
+  </div>
+  <div class="sg-item"><h3>Menu</h3>
+    <div class="note">For secondary actions on an item. Opens on click, closes on Escape or outside click, arrow keys move between items.</div>
+    <div class="menu" style="width:240px">
+      <button class="menu__item"><i data-icon="copy"></i>Copy review request</button>
+      <button class="menu__item"><i data-icon="external-link"></i>Open problem</button>
+      <button class="menu__item"><i data-icon="rotate-ccw"></i>Redo as mock</button>
+      <div class="menu__sep"></div>
+      <button class="menu__item" style="color:var(--cost-text)">Delete attempt</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= INPUTS ================= -->
+<section class="sg-section" id="inputs">
+  <h2>Inputs</h2>
+  <p>Labels sit above fields. Help text explains format; errors say what's wrong and how to fix it, and appear when you leave the field or submit.</p>
+  <div class="sg-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;max-width:900px">
+    <label class="field"><span class="field__label">Problem title</span><input class="input" placeholder="Merge intervals"><span class="field__help">As it appears on LeetCode, if it's from there.</span></label>
+    <label class="field"><span class="field__label">Answer</span><input class="input mono" value="0.23" aria-invalid="true"><span class="field__error"><i data-icon="circle-alert"></i>Give an exact answer, like 8/35.</span></label>
+    <label class="field"><span class="field__label">Section</span><select class="select"><option>Practical</option><option>Algorithms</option><option>Probability</option></select></label>
+    <div class="field"><span class="field__label">Search</span><div class="input-group"><i data-icon="search"></i><input class="input" placeholder="Search problems"></div></div>
+    <label class="field" style="grid-column:span 2"><span class="field__label">Prompt</span><textarea class="textarea" placeholder="Paste the problem statement"></textarea></label>
+  </div>
+  <div class="sg-item" style="margin-top:24px"><h3>Segmented control</h3>
+    <div class="note">For two to four options that change what you're about to do. Use tabs instead when switching between views of the same content.</div>
+    <div class="segmented" role="group" aria-label="Mode"><button aria-pressed="true">Practice</button><button aria-pressed="false">Mock</button></div>
+  </div>
+</section>
+
+<!-- ================= NAVIGATION ================= -->
+<section class="sg-section" id="navigation">
+  <h2>Navigation</h2>
+  <p>The sidebar holds the four places. Tabs switch views within a page. Breadcrumbs appear on detail pages so you can always get back.</p>
+  <div class="sg-row" style="align-items:flex-start;gap:48px">
+    <div style="width:200px"><h3 class="t-section" style="font-size:13px;margin-bottom:8px">Sidebar</h3>
+      <nav class="nav"><a class="nav-item" href="#navigation"><i data-icon="house"></i>Home</a><a class="nav-item" aria-current="page" href="#navigation"><i data-icon="list-checks"></i>Problems<span class="counter">64</span></a><a class="nav-item" href="#navigation"><i data-icon="history"></i>Attempts<span class="counter">23</span></a><a class="nav-item" href="#navigation"><i data-icon="chart-line"></i>Profile</a></nav></div>
+    <div style="flex:1;min-width:360px"><h3 class="t-section" style="font-size:13px;margin-bottom:8px">Tabs</h3>
+      <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true">All<span class="counter">64</span></button><button class="tab" role="tab" aria-selected="false">Practical<span class="counter">9</span></button><button class="tab" role="tab" aria-selected="false">Algorithms<span class="counter">41</span></button><button class="tab" role="tab" aria-selected="false">Probability<span class="counter">14</span></button></div>
+      <h3 class="t-section" style="font-size:13px;margin:24px 0 8px">Breadcrumb</h3>
+      <div class="breadcrumb"><a href="#navigation">Attempts</a><i data-icon="chevron-right"></i><span>KYC validator</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LABELS ================= -->
+<section class="sg-section" id="labels">
+  <h2>Labels and status</h2>
+  <p>Small, quiet, and only colored when the color carries a meaning from the Color section.</p>
+  <div class="sg-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px">
+    <div class="sg-item"><h3>Badge</h3><div class="sg-row"><span class="badge badge--cost">Mock</span><span class="badge badge--below">Not reviewed</span><span class="badge badge--pass"><i data-icon="check" style="width:12px;height:12px"></i>Passed</span><span class="badge">Practice</span></div></div>
+    <div class="sg-item"><h3>Mistake tag</h3><div class="sg-row"><span class="tag">misread-spec</span><span class="tag">float-for-money</span><span class="tag">silent-stretch</span></div></div>
+    <div class="sg-item"><h3>Counter</h3><div class="sg-row"><span class="counter">3</span><span class="counter">41</span><span class="counter">128</span></div></div>
+    <div class="sg-item"><h3>Delta</h3><div class="sg-row"><span class="delta delta--up">+0.4</span><span class="delta delta--down">−0.3</span><span class="delta">0.0</span></div><div class="sg-cap">Green up, red down, gray unchanged. For mistakes, fewer is up.</div></div>
+  </div>
+</section>
+
+<!-- ================= SCORES ================= -->
+<section class="sg-section" id="scores">
+  <h2>Scores and trends</h2>
+  <p>Score bars are the one signature element of the app. Four segments per skill; three filled is the passing bar. Scores below it turn amber so weak spots show up when scanning a list, without reading numbers.</p>
+  <div class="sg-item"><h3>Score bars</h3>
+    <div class="sg-row" style="gap:28px">
+      <div><span class="score" data-score="1"><i></i><i></i><i></i><i></i></span><div class="sg-cap">1</div></div>
+      <div><span class="score" data-score="2"><i></i><i></i><i></i><i></i></span><div class="sg-cap">2</div></div>
+      <div><span class="score" data-score="3"><i></i><i></i><i></i><i></i></span><div class="sg-cap">3, passing</div></div>
+      <div><span class="score" data-score="4"><i></i><i></i><i></i><i></i></span><div class="sg-cap">4</div></div>
+      <div><span class="score" data-score=""><i></i><i></i><i></i><i></i></span><div class="sg-cap">Not scored</div></div>
+    </div>
+  </div>
+  <div class="sg-item"><h3>Score set</h3><div class="note">The six skills in a fixed order: understanding, approach, execution, testing, communication, pace.</div><div id="scoresetDemo"></div></div>
+  <div class="sg-item"><h3>Score tiles</h3><div class="note">Only on the attempt review page, where the six numbers are the headline.</div>
+    <div class="sg-grid" style="grid-template-columns:repeat(6,88px);gap:6px" id="tilesDemo"></div></div>
+  <div class="sg-item"><h3>Metric strip</h3><div class="note">Several numbers sharing one outline, divided by hairlines. Not six separate boxes.</div><div class="metrics" id="metricsDemo"></div></div>
+  <div class="sg-item"><h3>Skill card with sparkline</h3><div class="note">Dashed line is the passing bar. No axes or gridlines: the point is the shape of the trend.</div>
+    <div class="sg-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:12px" id="skillDemo"></div></div>
+</section>
+
+<!-- ================= LISTS ================= -->
+<section class="sg-section" id="lists">
+  <h2>Lists and tables</h2>
+  <p>Collections are rows in one panel, separated by hairlines. Use a table when columns need headers or sorting; use a list when each row reads as a sentence. Whole rows are clickable and highlight on hover.</p>
+  <div class="sg-item"><h3>List</h3>
+    <div class="list" style="max-width:900px">
+      <a class="list__row" href="#lists" style="grid-template-columns:minmax(0,1fr) 120px 230px 100px"><span><span class="list__title">KYC validator</span> <span class="t-secondary" style="margin-left:6px">Reached part 3 of 4</span></span><span class="section-label section-label--practical">Practical</span><span id="sr1"></span><span class="t-meta" style="text-align:right">2 days ago</span></a>
+      <a class="list__row" href="#lists" style="grid-template-columns:minmax(0,1fr) 120px 230px 100px"><span><span class="list__title">Invoice reconciliation</span> <span class="t-secondary" style="margin-left:6px">8 of 9 hidden tests</span></span><span class="section-label section-label--practical">Practical</span><span><span class="badge badge--below">Not reviewed</span></span><span class="t-meta" style="text-align:right">Today</span></a>
+      <a class="list__row" href="#lists" style="grid-template-columns:minmax(0,1fr) 120px 230px 100px"><span><span class="list__title">Gambler's ruin with p = 0.4</span> <span class="t-secondary" style="margin-left:6px">Answer correct</span></span><span class="section-label section-label--probability">Probability</span><span id="sr2"></span><span class="t-meta" style="text-align:right">5 days ago</span></a>
+    </div>
+  </div>
+  <div class="sg-item"><h3>Table</h3>
+    <table class="table" style="max-width:900px">
+      <thead><tr><th aria-sort="descending"><button>Tag <i data-icon="arrow-up-down"></i></button></th><th class="num"><button>Last 30 days <i data-icon="arrow-up-down"></i></button></th><th class="num">Previous 30</th><th class="num">Trend</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag">misread-spec</span></td><td class="num">5</td><td class="num t-secondary">7</td><td class="num"><span class="delta delta--up">Fewer</span></td></tr>
+        <tr><td><span class="tag">no-test-inputs</span></td><td class="num">4</td><td class="num t-secondary">2</td><td class="num"><span class="delta delta--down">More</span></td></tr>
+        <tr><td><span class="tag">silent-stretch</span></td><td class="num">3</td><td class="num t-secondary">3</td><td class="num"><span class="delta">Same</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= REPLAY ================= -->
+<section class="sg-section" id="replay">
+  <h2>Replay</h2>
+  <p>The pieces of the attempt review page. The timeline, transcript and code are one control: moving any of them moves the others.</p>
+  <div class="sg-item"><h3>Timeline</h3>
+    <div class="note">Drag or click anywhere to move the playhead. Flags mark moments from Claude's review, colored by meaning. Part boundaries are thin marks above the rail.</div>
+    <div class="panel" style="padding:12px 16px 10px;max-width:900px">
+      <div class="timeline" id="tl">
+        <div class="timeline__rail"></div><div class="timeline__progress" id="tlp" style="width:16%"></div>
+        <div class="timeline__part" style="left:0"><span>Part 1</span></div><div class="timeline__part" style="left:15.5%"><span>Part 2</span></div><div class="timeline__part" style="left:53.7%"><span>Part 3</span></div>
+        <button class="timeline__flag timeline__flag--pass" style="left:1.7%" aria-label="0:41, went well"></button>
+        <button class="timeline__flag timeline__flag--cost" style="left:16.3%" aria-label="6:40, would cost you"></button>
+        <button class="timeline__flag timeline__flag--below" style="left:46.5%" aria-label="19:05, worth fixing"></button>
+        <button class="timeline__flag timeline__flag--cost" style="left:53.9%" aria-label="22:05, would cost you"></button>
+        <div class="timeline__playhead" id="tlh" style="left:16%"></div>
+      </div>
+      <div class="timeline__axis"><span>0:00</span><span>10:15</span><span>20:30</span><span>30:45</span><span>41:00</span></div>
+    </div>
+  </div>
+  <div class="sg-item"><h3>Transcript lines</h3>
+    <div class="panel" style="max-width:640px;padding:4px 0">
+      <div class="transcript-line"><span class="transcript-line__time">6:22</span><span class="transcript-line__text">Part two adds blank lines and columns in any order.</span></div>
+      <div class="transcript-line" aria-current="true" data-flag="cost"><span class="transcript-line__time">6:40</span><span class="transcript-line__text">I'm gonna put blank lines in invalid lines.</span></div>
+      <div class="transcript-line transcript-line--silence" data-flag="below"><span class="transcript-line__time">19:05</span><span class="transcript-line__text">No speech for 1:31</span></div>
+    </div>
+    <div class="sg-cap">Normal · Current position with a flag · Silence</div>
+  </div>
+  <div class="sg-item"><h3>Code and console</h3>
+    <div class="sg-grid" style="grid-template-columns:1fr 1fr;max-width:900px">
+      <pre class="code-block">for row in reader:
+    if not row:
+        continue
+    if row[col["status"]] == "ok":
+        out.append(row[col["id"]])</pre>
+      <div class="panel"><div class="console"><span class="console__pass">Example 1 passed</span>
+<span class="console__pass">Example 2 passed</span>
+<span class="console__fail">Example 3 failed</span>
+  expected ["a1"]
+  got      KeyError: 'status' on line 9</div></div>
+    </div>
+    <p class="t-ui t-secondary" style="margin-top:12px">Inline code in prose looks like <code>defaultdict(int)</code>.</p>
+  </div>
+</section>
+
+<!-- ================= WORKSPACE ================= -->
+<section class="sg-section" id="workspace">
+  <h2>Workspace</h2>
+  <p>The top bar of the solving screen. Everything here has to be readable at a glance while you're thinking about something else.</p>
+  <div class="sg-row" style="gap:28px">
+    <div><span class="listening">Listening</span><div class="sg-cap">Recording</div></div>
+    <div><span class="listening" data-state="off">Mic off</span><div class="sg-cap">Stopped</div></div>
+    <div><span class="timer">31:14</span><div class="sg-cap">Timer</div></div>
+    <div><span class="timer" data-state="low">4:12</span><div class="sg-cap">Under 5 minutes</div></div>
+  </div>
+  <div class="sg-item" style="margin-top:24px"><h3>Part stepper</h3>
+    <div class="parts"><button class="part" data-state="done"><i data-icon="check"></i>Part 1</button><span class="parts__sep"></span><button class="part" data-state="current">Part 2</button><span class="parts__sep"></span><button class="part" data-state="locked" title="Finish part 2 to unlock"><i data-icon="lock"></i>Part 3</button><span class="parts__sep"></span><button class="part" data-state="locked" title="Finish part 3 to unlock"><i data-icon="lock"></i>Part 4</button></div>
+  </div>
+</section>
+
+<!-- ================= FEEDBACK ================= -->
+<section class="sg-section" id="feedback">
+  <h2>Feedback</h2>
+  <p>How the app tells you something: inline where it happened when possible, a toast for confirmations, a callout at most once per page.</p>
+  <div class="sg-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;align-items:start">
+    <div class="sg-item"><h3>Inline alert</h3>
+      <div class="sg-grid" style="gap:8px">
+        <div class="alert alert--cost"><i data-icon="circle-alert"></i><span>Couldn't save the attempt. Check your connection; nothing is lost and it will retry.</span></div>
+        <div class="alert alert--below"><i data-icon="triangle-alert"></i><span>The mic stopped for 12 seconds. The gap is marked in the transcript.</span></div>
+        <div class="alert alert--info"><i data-icon="info"></i><span>Hints are locked in mock mode.</span></div>
+      </div></div>
+    <div class="sg-item"><h3>Toast</h3><div class="note">Bottom center, 3 seconds, past tense. One action at most.</div>
+      <div class="toast"><i data-icon="circle-check"></i>Review request copied<button>Undo</button></div>
+      <div style="margin-top:16px;position:relative;height:60px"><button class="btn btn--icon" aria-label="Copy link" style="position:absolute;left:0;top:28px"><i data-icon="copy"></i></button><span class="tooltip" style="left:0;top:0">Copy connector link</span></div>
+      <div class="sg-cap">Tooltip: appears on hover and focus after 400ms.</div></div>
+    <div class="sg-item"><h3>Callout</h3>
+      <div class="callout"><div class="callout__body"><div class="callout__title">Not reviewed yet</div><div class="t-secondary">Paste this into a chat with Claude to get scores and feedback.</div></div><button class="btn btn--primary btn--sm"><i data-icon="copy"></i>Copy request</button></div></div>
+    <div class="sg-item"><h3>Loading</h3><div class="note">Skeletons in the shape of what's coming. No spinners for page content.</div>
+      <div class="list"><div class="list__row" style="grid-template-columns:1fr 100px 80px"><span class="skeleton" style="width:60%"></span><span class="skeleton"></span><span class="skeleton"></span></div><div class="list__row" style="grid-template-columns:1fr 100px 80px"><span class="skeleton" style="width:45%"></span><span class="skeleton"></span><span class="skeleton"></span></div></div></div>
+    <div class="sg-item" style="grid-column:span 2"><h3>Empty state</h3><div class="note">An invitation to act: say what goes here and give the one action that fills it.</div>
+      <div class="panel"><div class="empty"><i data-icon="history"></i><div class="empty__title">No attempts yet</div><div class="empty__body">Pick a problem and start in practice mode. Your attempts and Claude's reviews show up here.</div><a class="btn" href="#feedback" style="margin-top:4px">Browse problems</a></div></div></div>
+  </div>
+</section>
+
+<!-- ================= RULES ================= -->
+<section class="sg-section" id="rules">
+  <h2>Do and don't</h2>
+  <p>The patterns that make a generated interface look generated, and what to do instead.</p>
+  <div class="dodont" style="max-width:960px">
+    <div class="do"><h4><i data-icon="check"></i>One container, hairline rows</h4>
+      <div class="list"><div class="list__row" style="grid-template-columns:1fr auto"><span class="list__title">Testing</span><span class="num">2.1</span></div><div class="list__row" style="grid-template-columns:1fr auto"><span class="list__title">Understanding</span><span class="num">2.4</span></div></div></div>
+    <div class="dont"><h4><i data-icon="x"></i>Cards inside cards</h4>
+      <div class="panel" style="padding:12px;display:grid;gap:8px"><div class="panel" style="padding:10px;box-shadow:0 2px 6px rgba(0,0,0,.08)"><b>Testing</b> 2.1</div><div class="panel" style="padding:10px;box-shadow:0 2px 6px rgba(0,0,0,.08)"><b>Understanding</b> 2.4</div></div></div>
+    <div class="do"><h4><i data-icon="check"></i>Color only where it means something</h4>
+      <div class="sg-row"><span class="section-label section-label--algorithms">Algorithms</span><span class="badge badge--below">Not reviewed</span><span class="badge">Practice</span></div></div>
+    <div class="dont"><h4><i data-icon="x"></i>Decorative color</h4>
+      <div class="sg-row"><span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:99px;font-size:12px">Algorithms</span><span style="background:#e0e7ff;color:#3730a3;padding:2px 10px;border-radius:99px;font-size:12px">Not reviewed</span><span style="background:#fce7f3;color:#9d174d;padding:2px 10px;border-radius:99px;font-size:12px">Practice</span></div></div>
+    <div class="do"><h4><i data-icon="check"></i>Hierarchy from size and weight</h4>
+      <div><div class="t-section">Work on testing next</div><div class="t-secondary">Flat for two weeks at 2.1.</div></div></div>
+    <div class="dont"><h4><i data-icon="x"></i>Uppercase labels, icons on every line</h4>
+      <div><div style="font-size:11px;letter-spacing:.08em;color:#8b8d98">✦ FOCUS AREA ✦</div><div>🎯 Work on testing next</div></div></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script src="assets/icons.js"></script>
+<script>
+  const SK = ["Und","App","Exe","Tst","Com","Pace"], FULL = ["Understanding","Approach","Execution","Testing","Communication","Pace"];
+  const bars = s => `<span class="score" data-score="${s ?? ""}"><i></i><i></i><i></i><i></i></span>`;
+  const set = arr => `<span class="scoreset">${arr.map((s,i)=>`<span class="scoreset__item">${bars(s)}<span>${SK[i]}</span></span>`).join("")}</span>`;
+  document.getElementById("scoresetDemo").innerHTML = set([2,3,2,2,3,2]);
+  document.getElementById("sr1").innerHTML = set([2,3,2,2,3,2]);
+  document.getElementById("sr2").innerHTML = set([3,3,4,2,3,3]);
+  document.getElementById("tilesDemo").innerHTML = [2,3,2,2,3,2].map((s,i)=>`<div class="score-tile" ${s<=2?"data-below":""}><span class="score-tile__value">${s}</span><span class="score-tile__label">${FULL[i]}</span></div>`).join("");
+  const lv = [[2.4,.5],[2.9,.4],[2.6,.4],[2.1,.1],[2.8,.6],[2.3,-.1]];
+  document.getElementById("metricsDemo").innerHTML = lv.map(([v,d],i)=>`<div class="metric"><div class="metric__label">${FULL[i]}</div><div class="metric__value">${v.toFixed(1)}<span class="delta ${d>0?"delta--up":d<0?"delta--down":""}">${d>0?"+":d<0?"−":""}${Math.abs(d).toFixed(1)}</span></div></div>`).join("");
+  const spark = h => { const W=280,H=48,y=v=>H-4-((v-1.5)/2)*(H-8),x=i=>i*(W/(h.length-1));
+    return `<svg class="sparkline" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Trend"><line class="sparkline__bar" x1="0" x2="${W}" y1="${y(3)}" y2="${y(3)}" vector-effect="non-scaling-stroke"/><polyline class="sparkline__line" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>`${x(i)},${y(v).toFixed(1)}`).join(" ")}"/><circle class="sparkline__dot" r="3" cx="${x(h.length-1)}" cy="${y(h.at(-1))}"/></svg>`};
+  const hist = [[1.9,2.0,2.2,2.1,2.3,2.4],[2.0,2.1,2.1,2.0,2.1,2.1],[2.2,2.4,2.5,2.7,2.7,2.8]];
+  document.getElementById("skillDemo").innerHTML = [["Understanding",hist[0],"+0.5"],["Testing",hist[1],"+0.1"],["Communication",hist[2],"+0.6"]].map(([n,h,d])=>`<div class="panel panel__body"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="t-section">${n}</span><span class="delta delta--up">${d} in 2 weeks</span></div><div style="font-size:var(--text-2xl);line-height:var(--leading-2xl);font-weight:600" class="num">${h.at(-1).toFixed(1)}<span class="t-meta" style="font-weight:400"> / 4</span></div><div style="margin-top:8px">${spark(h)}</div></div>`).join("");
+  document.getElementById("iconRow").innerHTML = Object.keys(ICONS).map(n=>`<span title="${n}" style="display:inline-flex"><i data-icon="${n}"></i></span>`).join("");
+  hydrateIcons();
+  document.querySelectorAll(".segmented button").forEach(b=>b.onclick=()=>b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)));
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>b.parentElement.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===b)));
+  const tl=document.getElementById("tl"); let drag=false;
+  const at=e=>{const r=tl.getBoundingClientRect();const p=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*100;document.getElementById("tlp").style.width=p+"%";document.getElementById("tlh").style.left=p+"%"};
+  tl.onpointerdown=e=>{drag=true;at(e)}; window.onpointermove=e=>drag&&at(e); window.onpointerup=()=>drag=false;
+</script>
+</body>
+</html>
