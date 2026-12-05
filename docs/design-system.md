@@ -9,7 +9,7 @@ Four pieces work together:
 | `styles/tokens.css` | Every color, size, space, radius and shadow as a named variable | Components use tokens only. No raw hex values, no pixel sizes that aren't tokens |
 | `styles/components.css` | Every component, built from tokens | New UI is built from these classes. If something is missing, add it here and to the style guide first |
 | `styleguide.html` | Every component rendered live, with its states | The visual source of truth. If a screen and the style guide disagree, the style guide wins |
-| `docs/screens/` | Approved prototype screenshots | Reference for layout and content of each page. Styling details in them predate the style guide; where they differ, follow the style guide |
+| `docs/screens/` | Screenshots of every page as built, with sample data | Reference for layout. Compare new work against them |
 
 References this system draws on: Vercel Geist (overall look, component states), GitHub Primer (dense data screens), Radix Colors (color scales), IBM Carbon (status color rules, data visualization), Refactoring UI (avoiding boxy layouts), WCAG 2.2 (contrast and focus).
 
