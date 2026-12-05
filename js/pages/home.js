@@ -7,7 +7,7 @@ export function render() {
     content: html`<div class="page">
       ${pageHeader({
         title: "Home",
-        actions: html`<a class="btn" href="#/problems?new=1">${icon("plus")}Add problem</a><a class="btn btn--primary" href="#/problems?mock=1">${icon("timer")}Start a mock</a>`,
+        actions: html`<a class="btn" href="#/problems/new">${icon("plus")}Add problem</a><a class="btn btn--primary" href="#/problems?mock=1">${icon("timer")}Start a mock</a>`,
       })}
       <section class="panel panel__body">
         <h2 class="t-section">Work on next</h2>

@@ -1,5 +1,6 @@
 rules_version = '2';
-// Anyone can read the log. Only the owner's Google account can change it.
+// Solve Log is private: only the owner's verified Google account can read or write.
+// The Claude connector uses a service account, which these rules don't apply to.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
@@ -7,13 +8,8 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email == "dddickson@college.harvard.edu";
     }
-    match /problems/{id} {
-      allow read: if true;
-      allow write: if isOwner();
-    }
-    match /pages/{id} {
-      allow read: if true;
-      allow write: if isOwner();
+    match /{document=**} {
+      allow read, write: if isOwner();
     }
   }
 }

@@ -5,10 +5,11 @@ import { FIREBASE, FIREBASE_SDK, OWNER_EMAIL, PREVIEW } from "./config.js";
 let auth = null;
 let db = null;
 let authMod = null;
+let fsMod = null;
 
 export async function initFirebase() {
   if (PREVIEW) return;
-  const [{ initializeApp }, authModule, { getFirestore }] = await Promise.all([
+  const [{ initializeApp }, authModule, firestoreModule] = await Promise.all([
     import(`${FIREBASE_SDK}/firebase-app.js`),
     import(`${FIREBASE_SDK}/firebase-auth.js`),
     import(`${FIREBASE_SDK}/firebase-firestore.js`),
@@ -16,7 +17,8 @@ export async function initFirebase() {
   const app = initializeApp(FIREBASE);
   authMod = authModule;
   auth = authModule.getAuth(app);
-  db = getFirestore(app);
+  fsMod = firestoreModule;
+  db = firestoreModule.getFirestore(app);
 }
 
 /** Calls back with { state: "signed-out" | "wrong-account" | "owner", user }. */
@@ -43,6 +45,7 @@ export async function signOut() {
   await authMod.signOut(auth);
 }
 
+/** The Firestore instance and the SDK's functions (collection, doc, getDocs, ...). */
 export function firestore() {
-  return db;
+  return { db, fs: fsMod };
 }

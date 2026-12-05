@@ -28,7 +28,35 @@
 .toolbar .select { width: auto; }
 .two-col { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-6); align-items: start; }
 
+/* ---------- Narrow pages ---------- */
+.page--narrow { max-width: 720px; }
+.page--form { max-width: 800px; }
+
+/* ---------- Problem page ---------- */
+.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: calc(-1 * var(--space-3)) 0 var(--space-6); }
+.meta-row .icon { width: 14px; height: 14px; vertical-align: -2px; }
+.tab-body { margin-top: var(--space-4); }
+.prompt-part { margin: var(--space-6) 0 var(--space-2); }
+.prompt-part:first-child { margin-top: 0; }
+.examples { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.notes-area { min-height: 320px; border: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); font-family: var(--font-mono); line-height: 20px; }
+.notes-area:focus-visible { box-shadow: none; }
+.method + .method { margin-top: var(--space-4); }
+.method__title { border-color: transparent; font-weight: var(--weight-medium); padding-left: 0; }
+.method .notes-area { min-height: 160px; }
+
+/* ---------- Forms ---------- */
+.form-section { display: grid; gap: var(--space-4); padding: var(--space-6) 0; border-top: 1px solid var(--border-subtle); }
+.form-section:first-child { border-top: 0; padding-top: 0; }
+.form-section__head { display: flex; align-items: center; justify-content: space-between; }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.field .input + .input { margin-top: var(--space-1); }
+.form-actions { display: flex; align-items: center; gap: var(--space-2); justify-content: flex-end; padding-top: var(--space-6); border-top: 1px solid var(--border-subtle); margin-top: var(--space-2); }
+.form-actions__danger { margin-right: auto; color: var(--cost-text); }
+
 /* ---------- List row grids ---------- */
+.row--mini { grid-template-columns: minmax(0, 1fr) auto; }
+.row--pick { grid-template-columns: minmax(0, 1fr) auto auto; }
 .row--attempt { grid-template-columns: minmax(0, 1fr) 120px 220px 140px; }
 .row--problem { grid-template-columns: minmax(0, 1fr) 120px 90px 220px 100px; }
 

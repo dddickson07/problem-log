@@ -306,3 +306,27 @@ code { font-family: var(--font-mono); font-size: 0.92em; padding: 1px 4px; borde
 .alert--cost { background: var(--cost-soft); color: var(--cost-text); }
 .alert--below { background: var(--below-soft); color: var(--below-text); }
 .alert--info { background: var(--bg-subtle); color: var(--text-secondary); }
+
+/* ---------- Prose (rendered Markdown: prompts, notes, reviews) ---------- */
+.prose { font-size: var(--text-md); line-height: var(--leading-md); max-width: 68ch; }
+.prose > * + * { margin-top: var(--space-3); }
+.prose p { margin: 0; }
+.prose ul, .prose ol { margin: 0; padding-left: var(--space-6); }
+.prose li + li { margin-top: var(--space-1); }
+.prose .code-block { white-space: pre-wrap; }
+.prose b { font-weight: var(--weight-semibold); }
+
+/* ---------- Test row (call and expected result, used in forms) ---------- */
+.test-rows { display: grid; gap: var(--space-2); }
+.test-row { display: grid; grid-template-columns: minmax(0, 3fr) auto minmax(0, 2fr) auto; gap: var(--space-2); align-items: center; }
+
+/* ---------- Disabled-looking row that still explains itself when pressed ---------- */
+.list__row[aria-disabled="true"] { color: var(--text-tertiary); }
+.list__row[aria-disabled="true"] .list__title { color: var(--text-secondary); }
+button.list__row { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; background: var(--bg-surface); font: inherit; text-align: left; cursor: pointer; }
+button.list__row:first-child { border-top: 0; }
+button.list__row:hover { background: var(--slate-2); }
+
+/* Field contents keep their natural width; mono fields use the code font. */
+.field > .segmented, .field > .btn { justify-self: start; }
+.input.mono, .textarea.mono { font-family: var(--font-mono); }

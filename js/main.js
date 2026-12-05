@@ -8,6 +8,8 @@ import { OWNER_EMAIL } from "./config.js";
 
 route("/", () => import("./pages/home.js"), { nav: "home" });
 route("/problems", () => import("./pages/problems.js"), { nav: "problems" });
+route("/problems/new", () => import("./pages/problem-edit.js"), { nav: "problems" });
+route("/problems/:id/edit", () => import("./pages/problem-edit.js"), { nav: "problems" });
 route("/problems/:id", () => import("./pages/problem.js"), { nav: "problems" });
 route("/problems/:id/solve", () => import("./pages/workspace.js"), { nav: "problems" });
 route("/attempts", () => import("./pages/attempts.js"), { nav: "attempts" });
