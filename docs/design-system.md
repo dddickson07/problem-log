@@ -128,6 +128,10 @@ All of these are in `styles/components.css` and on `styleguide.html`.
 - **Listening indicator** (`.listening`): pulsing red dot while transcribing, gray when stopped. The transcript itself is never shown while solving.
 - **Timer** (`.timer`): mono; turns cost-colored under 5 minutes in mock mode.
 
+### Content
+- **Prose** (`.prose`): rendered Markdown for prompts, notes and review text. Capped at 68 characters per line. Inline math uses `$…$` (a price like "$3" stays text).
+- **Test row** (`.test-row`): a Python call, the word "returns", and the expected result. Used for examples and hidden tests in the problem form.
+
 ### Feedback
 - **Inline alert** (`.alert--cost`, `--below`, `--info`): inside the page where the problem is. Says what happened and what to do.
 - **Toast** (`.toast`): confirmations, bottom center, 3 seconds, past tense ("Request copied"), at most one action.

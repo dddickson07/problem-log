@@ -45,6 +45,9 @@
 .method__title { border-color: transparent; font-weight: var(--weight-medium); padding-left: 0; }
 .method .notes-area { min-height: 160px; }
 
+/* ---------- Connect ---------- */
+.steps li + li { margin-top: var(--space-2); }
+
 /* ---------- Home ---------- */
 .focus-panel { padding: var(--space-4) var(--space-4) var(--space-3); }
 .focus-panel__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-2); }

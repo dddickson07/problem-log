@@ -1,0 +1,294 @@
+// The connector's tools. Each takes (args, ctx) where ctx = { db, rubric() } and returns
+// a value that is sent back to Claude as JSON text.
+import { HABITS, HABIT_BY_ID, ERROR_TAGS, kindOf, habitsFor, computeProfile, targetMinutes } from "../../js/lib/habits.js";
+
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const toSeconds = (ts) => { const m = String(ts).match(/^(\d+):(\d{2})$/); return m ? +m[1] * 60 + +m[2] : null; };
+const RUBRIC_VERSION = 4;
+
+async function attemptsSorted(db) {
+  const all = await db.list("attempts");
+  return all.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
+}
+
+async function loadEvents(db, id) {
+  const chunks = await db.list(`attempts/${id}/events`);
+  return chunks.sort((a, b) => a.id.localeCompare(b.id)).flatMap((c) => c.events || []);
+}
+
+function findAttempt(list, ref) {
+  if (!ref || ref === "latest") return list.find((a) => a.status === "finished");
+  return list.find((a) => a.id === ref) || list.find((a) => a.problemTitle?.toLowerCase().includes(String(ref).toLowerCase()) && a.status === "finished");
+}
+
+function summary(a) {
+  return { id: a.id, problem: a.problemTitle, problemId: a.problemId, section: a.section, kind: a.kind, mode: a.mode, status: a.status,
+    started: a.startedAt, ended: a.endedAt, reviewed: !!a.review, signals: a.signals || null };
+}
+
+/** Condensed timeline: every phrase and run, code snapshots thinned to at most 80. */
+function condense(events) {
+  const snaps = events.filter((e) => e.type === "code" || e.type === "scratch");
+  const keepEvery = Math.max(1, Math.ceil(snaps.length / 80));
+  const keep = new Set(snaps.filter((_, i) => i % keepEvery === 0 || i === snaps.length - 1));
+  return events.filter((e) => (e.type !== "code" && e.type !== "scratch") || keep.has(e)).map((e) => {
+    const t = mmss(e.t);
+    if (e.type === "speech") return { t, speech: e.text, ...(e.unconfirmed ? { unconfirmed: true } : {}) };
+    if (e.type === "code") return { t, code: e.text };
+    if (e.type === "scratch") return { t, scratch: e.text };
+    if (e.type === "run") return { t, run: `${e.passed} of ${e.total} examples passed`, output: e.output };
+    if (e.type === "part") return { t, part: `Part ${e.part + 1} started` };
+    if (e.type === "hint") return { t, hint: `Opened hint ${e.level + 1} for part ${e.part + 1}` };
+    if (e.type === "answer") return { t, answer: e.text };
+    if (e.type === "gap") return { t, transcriptGap: `Speech recognition stopped from ${mmss(e.start)} to ${mmss(e.end)}` };
+    if (e.type === "hidden-tests") return { t, hiddenTests: `${e.passed} of ${e.total} passed`, results: e.results };
+    if (e.type === "end") return { t, end: "Attempt ended" };
+    return { t, ...e };
+  });
+}
+
+export const TOOLS = [
+  {
+    name: "list_attempts",
+    description: "List recent practice attempts, newest first, with their results and whether Claude has reviewed them.",
+    inputSchema: { type: "object", properties: { limit: { type: "number", description: "Default 10" }, unreviewed_only: { type: "boolean" } } },
+    async run({ limit = 10, unreviewed_only = false }, { db }) {
+      let list = await attemptsSorted(db);
+      if (unreviewed_only) list = list.filter((a) => a.status === "finished" && !a.review);
+      return list.slice(0, limit).map(summary);
+    },
+  },
+  {
+    name: "get_attempt",
+    description: "Get one attempt for review: the problem, the reference answer or solution, the measured signals, the habits to check for this kind of problem, and the full timeline (transcript phrases, code or scratch-pad snapshots, runs, hints, answers) with m:ss timestamps. Pass an attempt id, part of a problem title, or 'latest'.",
+    inputSchema: { type: "object", properties: { attempt: { type: "string", description: "Attempt id, problem title, or 'latest'" } }, required: ["attempt"] },
+    async run({ attempt }, { db }) {
+      const list = await attemptsSorted(db);
+      const a = findAttempt(list, attempt);
+      if (!a) return { error: `No finished attempt matches "${attempt}". Use list_attempts to see ids.` };
+      const [problem, key, events] = await Promise.all([db.get("problems", a.problemId), db.get("problemKeys", a.problemId), loadEvents(db, a.id)]);
+      const p = problem || { section: a.section, kind: a.kind, title: a.problemTitle, parts: [] };
+      return {
+        attempt: summary(a),
+        problem: { title: p.title, section: p.section, kind: p.kind || null, difficulty: p.difficulty || null, parts: (p.parts || []).map((x, i) => ({ part: i + 1, title: x.title, prompt: x.prompt, examples: x.examples })) },
+        reference: { answer: key?.answer || null, solution: key?.solution || null },
+        targetMinutes: targetMinutes(p, a.signals?.partsReached || 1),
+        habitsToCheck: habitsFor(p).map((h) => ({ id: h.id, skill: h.skill, label: h.label })),
+        errorTagsForThisKind: Object.entries(ERROR_TAGS).filter(([, k]) => k.includes(kindOf(p))).map(([t]) => t),
+        existingReview: a.review || null,
+        timeline: condense(events),
+      };
+    },
+  },
+  {
+    name: "get_rubric",
+    description: "Get the review rubric: the rules for checking habits, what counts as each habit, error tags, and the exact review format. Read it before reviewing any attempt.",
+    inputSchema: { type: "object", properties: {} },
+    async run(_, { rubric }) { return { rubricVersion: RUBRIC_VERSION, rubric: await rubric() }; },
+  },
+  {
+    name: "get_profile",
+    description: "Get the habit profile: each habit's last 8 results and status (Habit, Close, Not yet, New, Slipped, Established), error counts, and the habits to focus on.",
+    inputSchema: { type: "object", properties: { mock_only: { type: "boolean" } } },
+    async run({ mock_only = false }, { db }) {
+      const p = computeProfile(await db.list("attempts"), { mockOnly: mock_only });
+      return {
+        reviewedAttempts: p.reviewedCount,
+        habits: Object.values(p.habits).map((h) => ({ id: h.id, label: h.label, skill: h.skill, status: h.group === "established" ? "established" : h.status, lastEight: h.window, did: h.did, of: h.total, lastPracticed: h.lastAt })),
+        errors: p.errors, focus: p.focus.map((h) => h.id),
+      };
+    },
+  },
+  {
+    name: "get_recent_reviews",
+    description: "Get the most recent reviews in a section, to compare this attempt with earlier ones.",
+    inputSchema: { type: "object", properties: { section: { type: "string", enum: ["practical", "algorithms", "probability"] }, limit: { type: "number" } } },
+    async run({ section, limit = 5 }, { db }) {
+      const list = (await attemptsSorted(db)).filter((a) => a.review && (!section || a.section === section)).slice(0, limit);
+      return list.map((a) => ({ ...summary(a), review: { summary: a.review.summary, missed: Object.entries(a.review.habits || {}).filter(([, h]) => h.result === "missed").map(([id]) => id), errors: (a.review.errors || []).map((e) => e.tag) } }));
+    },
+  },
+  {
+    name: "save_review",
+    description: "Save a review of an attempt in the rubric's format. It's checked first: every habit that applies must be present with did, missed or na; did and missed need evidence (m:ss timestamps from the attempt, or 'absent' for missed); error tags must be known. If it's rejected, fix what the message says and call again.",
+    inputSchema: {
+      type: "object", required: ["attemptId", "habits", "summary"],
+      properties: {
+        attemptId: { type: "string" },
+        habits: { type: "object", description: "habit id -> { result: did|missed|na, evidence: [m:ss | 'absent'], note }" },
+        errors: { type: "array", items: { type: "object", properties: { tag: { type: "string" }, evidence: { type: "array", items: { type: "string" } } } } },
+        top_issues: { type: "array", items: { type: "object", properties: { issue: { type: "string" }, evidence: { type: "array", items: { type: "string" } }, fix: { type: "string" } } } },
+        went_well: { type: "array", items: { type: "object", properties: { point: { type: "string" }, evidence: { type: "array", items: { type: "string" } } } } },
+        solved: { type: ["boolean", "null"], description: "Brain teasers only: does the final strategy solve the puzzle within the rules" },
+        summary: { type: "string" },
+      },
+    },
+    async run(review, { db }) {
+      const a = await db.get("attempts", review.attemptId);
+      if (!a) return { rejected: true, problems: [`No attempt with id ${review.attemptId}.`] };
+      const problem = (await db.get("problems", a.problemId)) || { section: a.section, kind: a.kind };
+      const duration = a.signals?.seconds || 0;
+      const tags = await db.list("tags");
+      const known = new Set([...Object.keys(ERROR_TAGS), ...tags.filter((t) => t.status === "active").map((t) => t.id)]);
+      const problems = [];
+      const checkEvidence = (where, ev, allowAbsent) => {
+        if (!Array.isArray(ev) || !ev.length) { problems.push(`${where}: needs evidence.`); return; }
+        for (const x of ev) {
+          if (x === "absent") { if (!allowAbsent) problems.push(`${where}: "absent" is only allowed for a missed habit.`); continue; }
+          if (x === "end") continue;
+          const t = toSeconds(x);
+          if (t == null) problems.push(`${where}: "${x}" isn't an m:ss timestamp.`);
+          else if (duration && t > duration + 5) problems.push(`${where}: ${x} is after the attempt ended at ${mmss(duration)}.`);
+        }
+      };
+      for (const h of habitsFor(problem)) {
+        const v = review.habits?.[h.id];
+        if (!v) { problems.push(`Missing habit "${h.id}" (${h.label}). Mark it did, missed or na.`); continue; }
+        if (!["did", "missed", "na"].includes(v.result)) problems.push(`Habit "${h.id}": result must be did, missed or na.`);
+        if (v.result !== "na") checkEvidence(`Habit "${h.id}"`, v.evidence, v.result === "missed");
+      }
+      for (const id of Object.keys(review.habits || {})) if (!HABIT_BY_ID[id] || HABIT_BY_ID[id].computed) problems.push(`"${id}" isn't a habit you check. Remove it.`);
+      for (const e of review.errors || []) {
+        if (!known.has(e.tag)) problems.push(`Error tag "${e.tag}" isn't active. Use propose_tag instead.`);
+        checkEvidence(`Error "${e.tag}"`, e.evidence, false);
+      }
+      for (const it of review.top_issues || []) checkEvidence(`Issue "${String(it.issue).slice(0, 40)}"`, it.evidence, true);
+      if (problem.kind === "brainteaser" && typeof review.solved !== "boolean") problems.push(`This is a brain teaser: set "solved" to true or false.`);
+      if (problems.length) return { rejected: true, problems };
+
+      const saved = {
+        rubricVersion: RUBRIC_VERSION, habits: review.habits, errors: review.errors || [], top_issues: review.top_issues || [],
+        went_well: review.went_well || [], solved: problem.kind === "brainteaser" ? review.solved : null, summary: review.summary,
+      };
+      const now = new Date().toISOString();
+      const patch = { review: saved, reviewedAt: now, rubricVersion: RUBRIC_VERSION };
+      if (problem.kind === "brainteaser") patch.signals = { ...(a.signals || {}), solved: review.solved };
+      await db.update("attempts", a.id, patch);
+
+      // Report how the habits moved.
+      const all = await db.list("attempts");
+      const profile = computeProfile(all);
+      const changes = Object.keys(review.habits).filter((id) => profile.habits[id]).map((id) => {
+        const h = profile.habits[id];
+        return `${h.label}: ${h.did} of ${h.total} (${h.group === "established" ? "Established" : { habit: "Habit", close: "Close", notyet: "Not yet", new: "New", slipped: "Slipped" }[h.status]})`;
+      });
+      return { saved: true, reviewUrl: `https://dddickson07.github.io/problem-log/#/attempts/${a.id}`, habitStatusesNow: changes };
+    },
+  },
+  {
+    name: "list_problems",
+    description: "List problems in the log, optionally filtered by section or a search word, with whether each has hidden tests.",
+    inputSchema: { type: "object", properties: { section: { type: "string", enum: ["practical", "algorithms", "probability"] }, search: { type: "string" } } },
+    async run({ section, search }, { db }) {
+      const [problems, keys] = await Promise.all([db.list("problems"), db.list("problemKeys")]);
+      const k = Object.fromEntries(keys.map((x) => [x.id, x]));
+      return problems.filter((p) => (!section || p.section === section) && (!search || p.title.toLowerCase().includes(search.toLowerCase())))
+        .map((p) => ({ id: p.id, title: p.title, section: p.section, kind: p.kind || null, difficulty: p.difficulty || null, parts: p.parts?.length || 1,
+          hiddenTests: Object.values(k[p.id]?.hiddenTests || {}).reduce((n, arr) => n + (arr?.length || 0), 0), createdBy: p.createdBy }));
+    },
+  },
+  {
+    name: "get_problem",
+    description: "Get one problem in full, including its hidden tests, answer and hints, for editing or writing tests.",
+    inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+    async run({ id }, { db }) {
+      const [p, key] = await Promise.all([db.get("problems", id), db.get("problemKeys", id)]);
+      return p ? { problem: p, key } : { error: `No problem with id ${id}.` };
+    },
+  },
+  {
+    name: "create_problem",
+    description: "Add a new problem to the log. Practical problems have several parts that unlock in order; algorithms and probability problems have one. Code examples are Python calls with expected results, e.g. call 'two_sum([2, 7, 11, 15], 9)', expected '[0, 1]'; 'setup' is Python that defines sample inputs. Include three hints per part (nudge to near-answer), hidden tests for code problems, an exact answer for probability problems, and a reference solution for brain teasers. Don't reveal the solution to David in chat.",
+    inputSchema: {
+      type: "object", required: ["title", "section", "parts"],
+      properties: {
+        title: { type: "string" }, section: { type: "string", enum: ["practical", "algorithms", "probability"] },
+        kind: { type: "string", enum: ["probability", "brainteaser"], description: "Probability section only" },
+        difficulty: { type: "string", enum: ["easy", "medium", "hard"] }, techniques: { type: "array", items: { type: "string" } },
+        starter: { type: "string", description: "Starter Python code, e.g. the function signature" },
+        compare: { type: "string", enum: ["exact", "unordered"] },
+        parts: { type: "array", items: { type: "object", properties: {
+          title: { type: "string" }, prompt: { type: "string", description: "Markdown; math as $...$" }, setup: { type: "string" },
+          examples: { type: "array", items: { type: "object", properties: { call: { type: "string" }, expected: { type: "string" } } } },
+          hiddenTests: { type: "array", items: { type: "object", properties: { call: { type: "string" }, expected: { type: "string" } } } },
+          hints: { type: "array", items: { type: "string" } } } } },
+        answer: { type: "string", description: "Probability problems: exact value like 8/35" },
+        acceptedAnswers: { type: "array", items: { type: "string" } },
+        solution: { type: "string", description: "Brain teasers: reference solution" },
+      },
+    },
+    async run(p, { db }) {
+      if (!p.parts?.length || p.parts.some((x) => !x.prompt)) return { error: "Every part needs a prompt." };
+      if (p.section !== "practical" && p.parts.length > 1) return { error: "Only practical problems have more than one part." };
+      const slug = p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+      const id = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+      const now = new Date().toISOString();
+      const isProb = p.section === "probability";
+      await db.set("problems", id, {
+        title: p.title, section: p.section, kind: isProb ? p.kind || "probability" : null, difficulty: p.section === "practical" ? null : p.difficulty || "medium",
+        techniques: p.techniques || [], source: "", createdBy: "claude", createdAt: now, updatedAt: now, starter: isProb ? "" : p.starter || "",
+        compare: p.compare || "exact", notes: "", methods: [],
+        parts: p.parts.map((x) => ({ title: x.title || "", prompt: x.prompt, setup: x.setup || "", examples: x.examples || [] })),
+      });
+      await db.set("problemKeys", id, {
+        hiddenTests: Object.fromEntries(p.parts.map((x, i) => [String(i), x.hiddenTests || []])),
+        hints: Object.fromEntries(p.parts.map((x, i) => [String(i), x.hints || []])),
+        answer: p.answer ? { value: p.answer, accepted: p.acceptedAnswers || [] } : null,
+        solution: p.solution || "",
+      });
+      return { created: true, id, url: `https://dddickson07.github.io/problem-log/#/problems/${id}` };
+    },
+  },
+  {
+    name: "add_hidden_tests",
+    description: "Add hidden tests to a code problem's part. Tests are Python calls with expected results, run when David ends an attempt. Cover edge cases from the spec. Doesn't remove existing tests unless replace is true.",
+    inputSchema: { type: "object", required: ["id", "part", "tests"], properties: {
+      id: { type: "string" }, part: { type: "number", description: "1 for the first part" }, replace: { type: "boolean" },
+      tests: { type: "array", items: { type: "object", properties: { call: { type: "string" }, expected: { type: "string" } }, required: ["call", "expected"] } } } },
+    async run({ id, part, tests, replace = false }, { db }) {
+      const p = await db.get("problems", id);
+      if (!p) return { error: `No problem with id ${id}.` };
+      if (p.section === "probability") return { error: "Probability problems don't run tests." };
+      if (part < 1 || part > (p.parts?.length || 1)) return { error: `Part must be between 1 and ${p.parts?.length || 1}.` };
+      const key = (await db.get("problemKeys", id)) || { hiddenTests: {}, hints: {}, answer: null, solution: "" };
+      const i = String(part - 1);
+      const hiddenTests = { ...(key.hiddenTests || {}), [i]: [...(replace ? [] : key.hiddenTests?.[i] || []), ...tests] };
+      await db.update("problemKeys", id, { hiddenTests });
+      return { saved: true, part, totalTestsInPart: hiddenTests[i].length };
+    },
+  },
+  {
+    name: "propose_tag",
+    description: "Suggest a new error tag for a recurring mistake that no existing tag covers. David approves or dismisses it on his profile page.",
+    inputSchema: { type: "object", required: ["tag", "why"], properties: { tag: { type: "string", description: "kebab-case, e.g. mutates-while-iterating" }, why: { type: "string" } } },
+    async run({ tag, why }, { db }) {
+      const id = tag.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (ERROR_TAGS[id]) return { error: `"${id}" already exists.` };
+      await db.set("tags", id, { status: "proposed", why, proposedAt: new Date().toISOString() });
+      return { proposed: true, tag: id };
+    },
+  },
+];
+
+export const PROMPTS = [
+  {
+    name: "review_attempt",
+    description: "Review a practice attempt against the habit rubric and save it.",
+    arguments: [{ name: "attempt", description: "Attempt id, problem title, or 'latest'", required: false }],
+    messages: ({ attempt = "latest" }) => [{ role: "user", content: { type: "text", text:
+      `Review my attempt "${attempt}" in Solve Log.\n\n1. Call get_rubric and follow it exactly.\n2. Call get_attempt with "${attempt}".\n3. Call get_recent_reviews for the same section and get_profile.\n4. Write the review in chat in the rubric's order.\n5. Call save_review. If it's rejected, fix the listed problems and call it again.\n6. End with the habit statuses save_review returns.\n\nDon't give me the solution to the problem unless I ask.` } }],
+  },
+  {
+    name: "new_problem",
+    description: "Write a new practice problem and add it to Solve Log.",
+    arguments: [
+      { name: "section", description: "practical, algorithms, or probability", required: true },
+      { name: "topic", description: "What it should practice", required: false },
+      { name: "difficulty", description: "easy, medium, or hard", required: false },
+    ],
+    messages: ({ section, topic = "", difficulty = "medium" }) => [{ role: "user", content: { type: "text", text:
+      `Write a new ${difficulty} ${section} problem${topic ? ` about ${topic}` : ""} for Solve Log and add it with create_problem.\n\n- Practical: Stripe-style, 3 or 4 parts that build on each other (parse, validate, aggregate, extend), with a setup string of sample input per part, 1 or 2 examples and 4 to 6 hidden tests per part covering the spec's edge cases.\n- Algorithms: one function, LeetCode style, 2 examples, 6 to 10 hidden tests including edge cases.\n- Probability: kind "probability" with an exact answer, or kind "brainteaser" with a reference solution.\n- Three hints per part, from a nudge to nearly the answer.\n\nThen tell me the title and section only. Don't show me the solution, tests or hints.` } }],
+  },
+];
+
+export { HABITS };

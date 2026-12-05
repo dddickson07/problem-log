@@ -71,10 +71,14 @@ Everything is owner-only for reads and writes.
 - `hint`: a hint opened
 - `answer`: a Probability answer submitted
 
-**`profile/me`**: computed by code after every saved review; never written by Claude
-- `habits`: for each habit id, the list of recent results `[{ attemptId, result, mode, at }]` and the derived status (below), overall and mock-only
+**Profile**: not stored. The app and the connector both compute it from reviewed attempts with the same code, `js/lib/habits.js`, so they always agree:
+- `habits`: for each habit, its recent results, window of 8 and status (rules below), overall and mock-only
 - `errors`: count per error tag over the last 30 days and the 30 before
 - `focus`: the in-progress habits with the fewest `did`s in their window, and the most frequent error
+
+**`settings/me`**: the saved connector link.
+
+**`backups/{date}`**: compressed copies of old data (the pre-rebuild log is in `backups/2026-12-05`).
 
 **`tags/{slug}`**: error tags. `status`: `active` | `proposed`. Claude can only create `proposed` tags; you approve them on the profile page.
 
@@ -110,8 +114,9 @@ A small MCP server on Cloudflare Workers' free tier, added to claude.ai once as 
 | `get_rubric` | The current `rubric.md` and its version |
 | `get_profile` | Habit statuses and histories, error counts, focus |
 | `get_recent_reviews` | The last N reviews in a section, for comparison |
-| `save_review` | Validates the review, saves it, recomputes the profile |
+| `save_review` | Validates the review, saves it, and reports the habit statuses after it |
 | `list_problems` | Search the log |
+| `get_problem` | One problem in full, with its key, for editing or writing tests |
 | `create_problem` | Adds a problem; tests, answer and hints go to `problemKeys` |
 | `add_hidden_tests` | Writes hidden tests for an existing problem |
 | `propose_tag` | Adds an error tag as `proposed` |

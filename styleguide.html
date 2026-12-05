@@ -108,6 +108,7 @@
   <div class="type-row"><span class="t-meta">UI · 13/20 regular and medium</span><span class="t-ui"><b style="font-weight:500">KYC validator</b> <span class="t-secondary">Reached part 3 of 4</span></span></div>
   <div class="type-row"><span class="t-meta">Meta · 12/16 regular</span><span class="t-meta">2 days ago, 41 min</span></div>
   <div class="type-row"><span class="t-meta">Mono · 13/20</span><span class="mono">col = {name: i for i, name in enumerate(header)}</span></div>
+  <div class="type-row"><span class="t-meta">Prose · rendered Markdown</span><div class="prose"><p>Return the ids whose status is <code>ok</code>, in the order they <b>appear</b>.</p><ul><li>Blank lines are ignored.</li><li>Columns can come in any order.</li></ul></div></div>
   <div class="type-row"><span class="t-meta">Big number · 28/34 semibold</span><span style="font-size:var(--text-2xl);line-height:var(--leading-2xl);font-weight:600" class="num">2.4</span></div>
 </section>
 
@@ -185,6 +186,8 @@
     <div class="field"><span class="field__label">Search</span><div class="input-group"><i data-icon="search"></i><input class="input" placeholder="Search problems"></div></div>
     <label class="field" style="grid-column:span 2"><span class="field__label">Prompt</span><textarea class="textarea" placeholder="Paste the problem statement"></textarea></label>
   </div>
+  <div class="sg-item" style="margin-top:24px"><h3>Test rows</h3><div class="note">A Python call and the result it should return. Used for examples and hidden tests.</div>
+    <div class="test-rows" style="max-width:700px"><div class="test-row"><input class="input mono" value="two_sum([2, 7, 11, 15], 9)" aria-label="Call"><span class="t-meta">returns</span><input class="input mono" value="[0, 1]" aria-label="Expected"><button class="btn btn--ghost btn--icon btn--sm" aria-label="Remove"><i data-icon="x"></i></button></div></div></div>
   <div class="sg-item" style="margin-top:24px"><h3>Segmented control</h3>
     <div class="note">For two to four options that change what you're about to do. Use tabs instead when switching between views of the same content.</div>
     <div class="segmented" role="group" aria-label="Mode"><button aria-pressed="true">Practice</button><button aria-pressed="false">Mock</button></div>

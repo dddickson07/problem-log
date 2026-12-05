@@ -15,6 +15,7 @@ route("/problems/:id/solve", () => import("./pages/workspace.js"), { nav: "probl
 route("/attempts", () => import("./pages/attempts.js"), { nav: "attempts" });
 route("/attempts/:id", () => import("./pages/attempt.js"), { nav: "attempts" });
 route("/profile", () => import("./pages/profile.js"), { nav: "profile" });
+route("/connect", () => import("./pages/connect.js"), { nav: null });
 
 const NAV = [
   { key: "home", href: "#/", label: "Home", icon: "house" },
@@ -61,7 +62,7 @@ function bindShell() {
   menu.onclick = async (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return; close();
     if (act === "signout") { await signOut(); }
-    if (act === "connect") toast("The Claude connector is set up in a later step", { icon: "info" });
+    if (act === "connect") location.hash = "/connect";
     if (act === "mic") testMic();
   };
 }
