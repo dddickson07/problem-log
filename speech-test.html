@@ -201,9 +201,14 @@ $("#installBtn").onclick = async () => {
   catch (e) { toast("Download failed: " + e.message); }
   b.removeAttribute("aria-busy"); refreshLocal();
 };
-segmented("#engine", "engine", refreshLocal);
+segmented("#engine", "engine", () => { refreshLocal(); refreshHints(); });
 segmented("#hints", "hints");
-if (!phrasesSupported) $("#hintsHelp").textContent = "This browser ignores code-word hints, so On and Off will behave the same.";
+function refreshHints() {
+  $("#hintsHelp").textContent = !phrasesSupported ? "This browser ignores code-word hints, so On and Off behave the same."
+    : settings.engine === "local" ? "Tells the recognizer to expect words like defaultdict, enumerate and linearity."
+    : "Hints only work with On this computer. Google's servers reject them, so they're skipped there.";
+}
+refreshHints();
 
 $("#micBtn").onclick = async () => {
   try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); $("#micStatus").textContent = "Microphone allowed."; $("#micBtn").hidden = true; }
@@ -217,14 +222,15 @@ if (!SR) {
 
 /* ---------- Recognizer with auto-restart and logging ---------- */
 function makeSession({ onFinal, onInterim, onState }) {
-  const s = { running: false, t0: 0, finals: [], events: [], restarts: 0, gapMs: 0, lastEnd: null, speechMs: 0, speechStart: null, rec: null, errors: {} };
+  const s = { running: false, t0: 0, finals: [], events: [], restarts: 0, gapMs: 0, lastEnd: null, speechMs: 0, speechStart: null, rec: null, errors: {}, pending: new Map(), kept: 0, endWaiters: [] };
+  const commitPending = (why) => { for (const [, p] of s.pending) { if (p.text.trim()) { const f = { t: p.t, text: p.text.trim(), conf: null, unconfirmed: true }; s.finals.push(f); s.kept++; log("kept unfinished phrase", why); onFinal(f); } } s.pending.clear(); s.finals.sort((a, b) => a.t - b.t); };
   const now = () => (performance.now() - s.t0) / 1000;
   const log = (type, detail = "") => s.events.push({ t: +now().toFixed(1), type, detail });
   function build() {
     const r = new SR();
     r.lang = "en-US"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
     if (settings.engine === "local" && "processLocally" in r) r.processLocally = true;
-    if (settings.hints && phrasesSupported) {
+    if (settings.hints && phrasesSupported && settings.engine === "local") {
       try { r.phrases = HINT_PHRASES.map((p) => new SpeechRecognitionPhrase(p, 5.0)); } catch (e) { log("hints-failed", e.message); }
     }
     r.onstart = () => { if (s.lastEnd != null) { s.gapMs += performance.now() - s.lastEnd; log("restarted", `gap ${((performance.now() - s.lastEnd) / 1000).toFixed(1)}s`); s.lastEnd = null; } onState("on"); };
@@ -234,8 +240,8 @@ function makeSession({ onFinal, onInterim, onState }) {
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i];
-        if (res.isFinal) { const f = { t: +now().toFixed(1), text: res[0].transcript.trim(), conf: res[0].confidence ? +res[0].confidence.toFixed(2) : null }; if (f.text) { s.finals.push(f); onFinal(f); } }
-        else interim += res[0].transcript;
+        if (res.isFinal) { s.pending.delete(i); const f = { t: +now().toFixed(1), text: res[0].transcript.trim(), conf: res[0].confidence ? +res[0].confidence.toFixed(2) : null }; if (f.text) { s.finals.push(f); onFinal(f); } }
+        else { interim += res[0].transcript; const p = s.pending.get(i); s.pending.set(i, { t: p ? p.t : +now().toFixed(1), text: res[0].transcript }); }
       }
       onInterim(interim);
     };
@@ -243,15 +249,22 @@ function makeSession({ onFinal, onInterim, onState }) {
       if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "language-not-supported") { s.running = false; onState("blocked", e.error); } };
     r.onend = () => {
       if (s.speechStart) { s.speechMs += performance.now() - s.speechStart; s.speechStart = null; }
-      if (!s.running) { onState("off"); return; }
+      commitPending(s.running ? "browser stopped" : "you stopped");
+      if (!s.running) { onState("off"); s.endWaiters.splice(0).forEach((f) => f()); return; }
       s.lastEnd = performance.now(); s.restarts++; log("stopped by browser");
       onState("restarting");
       setTimeout(() => { if (!s.running) return; try { s.rec = build(); s.rec.start(); } catch (err) { log("restart-failed", err.message); } }, 150);
     };
     return r;
   }
-  s.start = () => { s.running = true; s.t0 = performance.now(); s.rec = build(); log("start", `${settings.engine}, hints ${settings.hints && phrasesSupported ? "on" : "off"}`); s.rec.start(); };
-  s.stop = () => { s.running = false; log("stop"); try { s.rec && s.rec.stop(); } catch (e) {} s.duration = now(); };
+  s.start = () => { s.running = true; s.t0 = performance.now(); s.rec = build(); log("start", `${settings.engine}, hints ${settings.hints && phrasesSupported && settings.engine === "local" ? "on" : "off"}`); s.rec.start(); };
+  s.stop = () => new Promise((resolve) => {
+    s.running = false; s.duration = now(); log("stop");
+    const done = () => { clearTimeout(timer); commitPending("you stopped"); resolve(); };
+    const timer = setTimeout(done, 4000);
+    s.endWaiters.push(done);
+    try { s.rec && s.rec.stop(); } catch (e) { done(); }
+  });
   return s;
 }
 function setListen(el, state, err) {
@@ -269,7 +282,7 @@ function addRun(run) {
   $("#runsTable tbody").appendChild(tr);
 }
 function report() {
-  return { page: "speech-test", userAgent: navigator.userAgent, phrasesSupported, localSupported, runs };
+  return { page: "speech-test", version: 2, userAgent: navigator.userAgent, phrasesSupported, localSupported, localStatus: $("#localStatus").textContent || null, runs };
 }
 $("#copyBtn").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(report(), null, 2)); toast("Results copied. Paste them into the chat with Claude."); } catch (e) { toast("Couldn't copy. Use Download instead."); } };
 $("#dlBtn").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(report(), null, 2)], { type: "application/json" })); a.download = "speech-test-results.json"; a.click(); };
@@ -280,8 +293,8 @@ let readSess = null;
 $("#readBtn").onclick = () => {
   if (!SR) return toast("Open this page in Chrome or Edge.");
   if (readSess && readSess.running) {
-    readSess.stop(); $("#readBtn").innerHTML = '<i data-icon="mic"></i>Start reading'; hydrateIcons($("#readBtn").parentElement);
-    setTimeout(() => finishRead(readSess), 600); return;
+    const done = readSess; $("#readBtn").setAttribute("aria-busy", "true");
+    done.stop().then(() => { $("#readBtn").removeAttribute("aria-busy"); $("#readBtn").innerHTML = '<i data-icon="mic"></i>Start reading'; hydrateIcons($("#readBtn").parentElement); finishRead(done); }); return;
   }
   $("#readResult").hidden = true; $("#readLive").hidden = false; $("#readLive").innerHTML = '<span class="interim">Start with sentence 1.</span>';
   let finalText = "";
@@ -304,8 +317,10 @@ function finishRead(s) {
   const ref = words(SCRIPT.join(" ")), hyp = words(heard);
   const { errors, missed } = alignMiss(ref, hyp);
   const acc = ref.length ? Math.max(0, Math.round((1 - errors / ref.length) * 100)) : 0;
-  const hypSet = new Set(hyp);
-  const termsHeard = TERMS.filter((t) => hypSet.has(t)), termsMissed = TERMS.filter((t) => !hypSet.has(t));
+  const hypSet = new Set(hyp), joined = " " + hyp.join(" ") + " ";
+  const ALIASES = { defaultdict: [" default dict "], sixth: [" six ", " 6th "] };
+  const has = (t) => hypSet.has(t) || (ALIASES[t] || []).some((a) => joined.includes(a));
+  const termsHeard = TERMS.filter(has), termsMissed = TERMS.filter((t) => !has(t));
   // per-sentence comparison: split hyp roughly by sentence length
   let offset = 0;
   const rows = SCRIPT.map((sent, i) => {
@@ -326,7 +341,7 @@ function finishRead(s) {
       <div class="compare"><span class="n"></span><span class="heard"><b style="font-weight:500;color:var(--text-primary)">What it heard:</b> ${esc(heard) || "Nothing"}</span></div></div>
     <p class="t-meta" style="margin-top:var(--space-2)">Word accuracy is rough: "6" versus "six" or "O(n)" versus "O of n" count as errors even though they're fine. The terms count is the number that matters.</p>`;
   hydrateIcons($("#readResult"));
-  addRun({ test: "read", engine: settings.engine, hints: settings.hints && phrasesSupported, termsHeard: termsHeard.length, termsTotal: TERMS.length, termsMissed, wordAccuracy: acc, restarts: s.restarts, gapSeconds: +(s.gapMs / 1000).toFixed(1), durationSeconds: +s.duration.toFixed(1), heard, errors: s.errors, events: s.events });
+  addRun({ test: "read", engine: settings.engine, hints: settings.hints && phrasesSupported && settings.engine === "local", termsHeard: termsHeard.length, termsTotal: TERMS.length, termsMissed, wordAccuracy: acc, restarts: s.restarts, keptUnfinished: s.kept, gapSeconds: +(s.gapMs / 1000).toFixed(1), durationSeconds: +s.duration.toFixed(1), heard, errors: s.errors, events: s.events });
 }
 
 /* ---------- Test 2: practice session ---------- */
@@ -334,8 +349,8 @@ let sess = null, tick = null;
 $("#sessBtn").onclick = () => {
   if (!SR) return toast("Open this page in Chrome or Edge.");
   if (sess && sess.running) {
-    sess.stop(); clearInterval(tick); $("#sessBtn").innerHTML = '<i data-icon="play"></i>Start session'; hydrateIcons($("#sessBtn").parentElement);
-    setTimeout(() => finishSession(sess), 600); return;
+    const done = sess; clearInterval(tick); $("#sessBtn").setAttribute("aria-busy", "true");
+    done.stop().then(() => { $("#sessBtn").removeAttribute("aria-busy"); $("#sessBtn").innerHTML = '<i data-icon="play"></i>Start session'; hydrateIcons($("#sessBtn").parentElement); finishSession(done); }); return;
   }
   $("#sessResult").hidden = true;
   sess = makeSession({ onFinal: () => {}, onInterim: () => {}, onState: (st, err) => setListen($("#sessListen"), st, err) });
@@ -362,10 +377,10 @@ function finishSession(s) {
       <div class="metric"><div class="metric__label">Longest gap in transcript</div><div class="metric__value">${mmss(longest.len)}</div></div>
     </div>
     <p class="t-ui t-secondary" style="margin-bottom:var(--space-3)">Talk time about ${talkPct}%. ${lowConf} of ${f.length} phrases were low confidence.${Object.keys(s.errors).length ? " Errors: " + Object.entries(s.errors).map(([k, v]) => `<span class="tag">${esc(k)} ×${v}</span>`).join(" ") : ""}</p>
-    <div class="panel" style="padding:4px 0;max-height:420px;overflow:auto">${f.length ? f.map((x) => `<div class="transcript-line"><span class="transcript-line__time">${mmss(x.t)}</span><span class="transcript-line__text">${esc(x.text)}</span></div>`).join("") : '<div class="empty"><div class="empty__title">No speech was transcribed</div><div class="empty__body">Check that the microphone is allowed and that Listening shows while you talk.</div></div>'}</div>
+    <div class="panel" style="padding:4px 0;max-height:420px;overflow:auto">${f.length ? f.map((x) => `<div class="transcript-line"><span class="transcript-line__time">${mmss(x.t)}</span><span class="transcript-line__text">${esc(x.text)}${x.unconfirmed ? ' <span class="t-meta">(kept from an unfinished phrase)</span>' : ""}</span></div>`).join("") : '<div class="empty"><div class="empty__title">No speech was transcribed</div><div class="empty__body">Check that the microphone is allowed and that Listening shows while you talk.</div></div>'}</div>
     <details class="disclosure panel" style="margin-top:var(--space-3)"><summary><i data-icon="chevron-right"></i>Event log</summary><div class="log">${s.events.map((e) => `${mmss(e.t)}  ${e.type}${e.detail ? "  " + esc(e.detail) : ""}`).join("\n")}</div></details>`;
   hydrateIcons($("#sessResult"));
-  addRun({ test: "session", engine: settings.engine, hints: settings.hints && phrasesSupported, termsHeard: null, termsTotal: null, wordAccuracy: null, restarts: s.restarts, gapSeconds: +(s.gapMs / 1000).toFixed(1), durationSeconds: +s.duration.toFixed(1), words: wordsCount, talkPct, longestGapSeconds: +longest.len.toFixed(1), lowConfidencePhrases: lowConf, transcript: f, errors: s.errors, events: s.events });
+  addRun({ test: "session", engine: settings.engine, hints: settings.hints && phrasesSupported && settings.engine === "local", termsHeard: null, termsTotal: null, wordAccuracy: null, restarts: s.restarts, keptUnfinished: s.kept, gapSeconds: +(s.gapMs / 1000).toFixed(1), durationSeconds: +s.duration.toFixed(1), words: wordsCount, talkPct, longestGapSeconds: +longest.len.toFixed(1), lowConfidencePhrases: lowConf, transcript: f, errors: s.errors, events: s.events });
 }
 
 hydrateIcons();
