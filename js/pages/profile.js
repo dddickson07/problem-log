@@ -7,6 +7,7 @@ import { listDocs, setDoc, deleteDoc } from "../data/store.js";
 import { computeProfile, SKILLS, SKILL_NAMES, HABIT_BY_ID } from "../lib/habits.js";
 import { relTime } from "../lib/format.js";
 import { toast } from "../ui/toast.js";
+import { askButton, bindAsk, ASK } from "../ui/ask.js";
 
 export async function render(params, query) {
   const mockOnly = query.mode === "mock";
@@ -68,7 +69,7 @@ function habitDetail(h, mockOnly) {
   return {
     title: h.label,
     content: html`<div class="page page--narrow">
-      ${pageHeader({ title: h.label, crumbs: [{ label: "Profile", href: back }, { label: h.label }] })}
+      ${pageHeader({ title: h.label, crumbs: [{ label: "Profile", href: back }, { label: h.label }], actions: askButton("Ask Claude about it", ASK.habit(h)) })}
       <div class="meta-row"><span class="t-secondary">${SKILL_NAMES[h.skill]}</span>${habitStatus(h.status, h.did, h.total)}${dots(h.window)}</div>
       <section class="panel panel__body block">
         <div class="page-section__head"><h2 class="t-section">Over your whole history</h2><span class="t-meta">Share of each 8-attempt window where you did it</span></div>
@@ -84,5 +85,6 @@ function habitDetail(h, mockOnly) {
       ${h.misses.length ? html`<div class="list">${h.misses.map((m) => html`<a class="list__row row--mini" href="#/attempts/${m.attemptId}"><span class="list__title">${m.title || "Attempt"}</span><span class="t-meta">${m.mode === "mock" ? "Mock, " : ""}${relTime(m.at)}</span></a>`)}</div>`
         : html`<p class="t-secondary">You haven't missed it yet.</p>`}
     </div>`,
+    mount(root) { return bindAsk(root); },
   };
 }

@@ -3,7 +3,7 @@ import { pageHeader, emptyState, icon, tabs, sectionLabel, badge, skeletonRows }
 import { listProblems } from "../data/problems.js";
 import { listAttempts } from "../data/attempts.js";
 import { relTime, resultText, sizeText } from "../lib/format.js";
-import { toast } from "../ui/toast.js";
+import { askButton, bindAsk, ASK } from "../ui/ask.js";
 
 export async function render(params, query) {
   const section = ["practical", "algorithms", "probability"].includes(query.section) ? query.section : "all";
@@ -30,7 +30,7 @@ export async function render(params, query) {
   return {
     title: "Problems",
     content: html`<div class="page">
-      ${pageHeader({ title: "Problems", actions: html`<button class="btn" id="askClaude">${icon("sparkles")}Ask Claude for one</button><a class="btn btn--primary" href="#/problems/new">${icon("plus")}Add problem</a>` })}
+      ${pageHeader({ title: "Problems", actions: html`${askButton("Ask Claude for one", [{ label: "Practical problem", prompt: ASK.newProblem("practical") }, { label: "Algorithms problem", prompt: ASK.newProblem("algorithms") }, { label: "Probability problem", prompt: ASK.newProblem("probability") }, { label: "Brain teaser", prompt: ASK.newProblem("brainteaser") }, { label: "One aimed at my weakest habits", prompt: ASK.newProblem("weakness") }])}<a class="btn btn--primary" href="#/problems/new">${icon("plus")}Add problem</a>` })}
       ${tabs([{ value: "all", label: "All", count: count("all") }, { value: "practical", label: "Practical", count: count("practical") }, { value: "algorithms", label: "Algorithms", count: count("algorithms") }, { value: "probability", label: "Probability", count: count("probability") }], section)}
       ${problems.length ? html`
         <div class="toolbar">
@@ -43,7 +43,6 @@ export async function render(params, query) {
     </div>`,
     mount(root) {
       $$("[data-tab]", root).forEach((b) => (b.onclick = () => { location.hash = b.dataset.tab === "all" ? "/problems" : `/problems?section=${b.dataset.tab}`; }));
-      $("#askClaude", root).onclick = () => toast("In a chat with Claude, ask: “Write me a Stripe-style problem on refunds”", { icon: "info" });
       const search = $("#search", root), status = $("#status", root);
       const apply = () => {
         const q = (search?.value || "").toLowerCase(), st = status?.value || "";
@@ -55,7 +54,8 @@ export async function render(params, query) {
       if (search) { search.oninput = apply; status.onchange = apply; }
       const onKey = (e) => { if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); search?.focus(); } };
       document.addEventListener("keydown", onKey);
-      return () => document.removeEventListener("keydown", onKey);
+      const unbindAsk = bindAsk(root);
+      return () => { document.removeEventListener("keydown", onKey); unbindAsk(); };
     },
   };
 }

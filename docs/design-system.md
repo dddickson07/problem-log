@@ -84,6 +84,7 @@ All of these are in `styles/components.css` and on `styleguide.html`.
 - **Button** (`.btn`): secondary by default. `.btn--primary` for the single main action of a screen; never two on one screen. `.btn--ghost` for low-emphasis actions such as Cancel and Dismiss. `.btn--sm` inside rows and callouts. `.btn--icon` for icon-only. Loading state: `aria-busy="true"` keeps the button's width and shows a spinner.
 - Avoid disabled buttons. Keep the button enabled and explain the problem when it's pressed (an inline error), because a gray button doesn't say why.
 - Labels are verbs naming the result: "Start mock", "Copy request", "Approve". Not "OK" or "Submit".
+- **Ask Claude** (`js/ui/ask.js`): a button with the sparkles icon that opens a Claude chat with the request filled in. A chevron means a menu of requests. Labels say what Claude will do ("Review in Claude", "Explain the solution"). Secondary or ghost, except "Review in Claude" on an unreviewed attempt, where it's the page's main action. All request wording lives in `ASK` in that file.
 - **Keyboard hint** (`.kbd`): next to actions with shortcuts, and inside menus.
 - **Menu** (`.menu`): secondary actions on an item. Opens on click, closes on Escape or an outside click, arrow keys move between items. Destructive items go last, after a separator, in cost text.
 

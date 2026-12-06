@@ -7,6 +7,7 @@ import { getProblem } from "../data/problems.js";
 import { HABIT_BY_ID, SKILLS, SKILL_NAMES } from "../lib/habits.js";
 import { relTime, minutes } from "../lib/format.js";
 import { toast } from "../ui/toast.js";
+import { askButton, bindAsk, ASK } from "../ui/ask.js";
 
 const toSeconds = (ts) => {
   const m = String(ts).match(/^(\d+):(\d{2})$/);
@@ -74,7 +75,8 @@ export async function render(params) {
       ${pageHeader({
         title: a.problemTitle,
         crumbs: [{ label: "Attempts", href: "#/attempts" }, { label: a.problemTitle }],
-        actions: html`${problem ? html`<a class="btn" href="#/problems/${a.problemId}">Open problem</a>` : ""}
+        actions: html`${r ? askButton("Ask Claude", [{ label: "Walk me through my biggest mistake", prompt: ASK.discussAttempt(a) }, { label: "Review it again", prompt: ASK.rereview(a) }]) : ""}
+          ${problem ? html`<a class="btn" href="#/problems/${a.problemId}">Open problem</a>` : ""}
           <div class="menu-wrap"><button class="btn btn--icon" id="moreBtn" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">${icon("ellipsis")}</button>
           <div class="menu menu--right" id="moreMenu" role="menu" hidden>
             <button class="menu__item" role="menuitem" data-act="copy">${icon("copy")}Copy review request</button>
@@ -87,7 +89,7 @@ export async function render(params) {
 
       ${a.status === "in_progress" ? html`<div class="callout block"><div class="callout__body"><div class="callout__title">This attempt is still open</div><div class="t-secondary">Pick up where you left off. The clock continues from when you stopped.</div></div><a class="btn btn--primary btn--sm" href="#/problems/${a.problemId}/solve?resume=${a.id}">Resume</a></div>`
         : a.status === "abandoned" ? html`<div class="alert alert--below block">${icon("triangle-alert")}<span>This attempt was left open for more than 2 hours, so it's marked abandoned and won't count toward your habits.</span></div>`
-        : !r ? html`<div class="callout block"><div class="callout__body"><div class="callout__title">Not reviewed yet</div><div class="t-secondary">Paste this into a chat with Claude. It reads the attempt through your connector, and the habit checks appear here.</div></div><code class="callout__code">${requestText}</code><button class="btn btn--primary btn--sm" id="copyReq">${icon("copy")}Copy</button></div>` : ""}
+        : !r ? html`<div class="callout block"><div class="callout__body"><div class="callout__title">Not reviewed yet</div><div class="t-secondary">Claude reads the attempt through your connector and saves its habit checks here. Reload this page when it's done.</div></div><button class="btn btn--ghost btn--sm" id="copyReq">${icon("copy")}Copy request</button>${askButton("Review in Claude", ASK.review(a), { kind: "primary", size: "sm" })}</div>` : ""}
 
       ${a.status !== "in_progress" ? html`<div class="metrics block" style="--cols:${metrics.length}">${metrics.map((m) => html`<div class="metric"><div class="metric__label">${m.label}</div><div class="metric__value">${m.value}</div></div>`)}</div>` : ""}
       ${r?.summary ? html`<p class="t-body block">${r.summary}</p>` : ""}
@@ -198,7 +200,8 @@ export async function render(params) {
           await deleteAttempt(a.id, a.eventChunks || 0); toast("Attempt deleted"); location.hash = "/attempts";
         }
       };
-      return () => document.removeEventListener("click", outside);
+      const unbindAsk = bindAsk(root);
+      return () => { document.removeEventListener("click", outside); unbindAsk(); };
     },
   };
 }

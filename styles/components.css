@@ -347,3 +347,6 @@ button.list__row:hover { background: var(--slate-2); }
 .legend-dot.timeline__flag--cost { background: var(--cost-solid); }
 .legend-dot.timeline__flag--below { background: var(--below-solid); }
 .legend-dot.timeline__flag--pass { background: var(--pass-solid); }
+
+/* Ask Claude: a normal button or menu button with the sparkles icon. The chevron marks a menu. */
+.ask .btn .icon:last-child { width: 14px; height: 14px; margin-left: -2px; color: var(--text-tertiary); }

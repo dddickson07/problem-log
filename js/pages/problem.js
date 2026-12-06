@@ -7,6 +7,7 @@ import { listAttempts } from "../data/attempts.js";
 import { markdown, typeset } from "../lib/markdown.js";
 import { relTime, resultText, sizeText, kindText } from "../lib/format.js";
 import { toast } from "../ui/toast.js";
+import { askButton, bindAsk, ASK } from "../ui/ask.js";
 
 export async function render(params, query) {
   const p = await getProblem(params.id);
@@ -34,7 +35,8 @@ export async function render(params, query) {
       ${pageHeader({
         title: p.title,
         crumbs: [{ label: "Problems", href: "#/problems" }, { label: p.title }],
-        actions: html`<a class="btn btn--ghost" href="#/problems/${p.id}/edit">${icon("edit")}Edit</a>
+        actions: html`${askButton("Ask Claude", [...(p.section !== "probability" ? [{ label: "Add hidden tests", prompt: ASK.hiddenTests(p) }] : []), { label: "Write hints", prompt: ASK.hints(p) }, { label: "Explain the solution", prompt: ASK.explainProblem(p) }], { kind: "ghost" })}
+          <a class="btn btn--ghost" href="#/problems/${p.id}/edit">${icon("edit")}Edit</a>
           ${inProgress ? html`<a class="btn" href="#/problems/${p.id}/solve?resume=${inProgress.id}">Resume attempt</a>` : html`<a class="btn" href="#/problems/${p.id}/solve?mode=practice">${icon("play")}Practice</a>`}
           <a class="btn btn--primary" href="#/problems/${p.id}/solve?mode=mock">${icon("timer")}Start mock</a>`,
       })}
@@ -60,6 +62,7 @@ export async function render(params, query) {
       if (tab === "prompt") typeset(body);
       if (tab === "notes") notesEditor(body, p, "notes");
       if (tab === "methods") methodsEditor(body, p);
+      return bindAsk(root);
     },
   };
 }
