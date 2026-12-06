@@ -30,7 +30,7 @@ Click **Deploy** again if Cloudflare asks.
 ## 4. Add the connector to Claude
 
 1. Your connector link is `https://solve-log.<your-subdomain>.workers.dev/mcp/<MCP_SECRET>`. The subdomain is shown on the worker's overview page.
-2. In Claude, open **Settings**, then **Connectors**, then **Add custom connector**. Name it **Solve Log** and paste the link.
+2. In Claude, open **Customize**, then **Connectors**. Click **Add**, hover over **Custom**, and choose **Web**. Name it **Solve Log** and paste the link. (On a Team or Enterprise plan, an owner adds it under **Organization settings**, then **Connectors**.)
 3. In Solve Log, open **Settings** at the bottom of the sidebar, choose **Connect Claude**, and save the same link there so it's easy to find later.
 
 ## 5. Try it
