@@ -55,6 +55,9 @@ export const ASK = {
     weakness: "Look at my Solve Log profile with the Solve Log connector, then write a new problem that targets the habits I'm weakest at and add it to Solve Log. Tell me only the title and which habits it targets.",
   })[kind],
   hiddenTests: (p) => `Add hidden tests to my Solve Log problem ${p.id} (${p.title}) with the Solve Log connector. Cover the edge cases in the spec, for every part. Don't show me the tests.`,
+  answerKey: (p) => p.kind === "brainteaser"
+    ? `Work out a reference solution for my Solve Log brain teaser ${p.id} (${p.title}) and save it with the Solve Log connector's set_answer_key tool. Check it carefully. Don't show it to me, just tell me it's saved.`
+    : `Work out the exact answer to my Solve Log probability problem ${p.id} (${p.title}) and save it with the Solve Log connector's set_answer_key tool. Solve it two different ways, or check it with a quick simulation, before saving. Don't show me the answer, just tell me it's saved.`,
   hints: (p) => `Write three hints for each part of my Solve Log problem ${p.id} (${p.title}), from a small nudge to nearly the answer, and save them with the Solve Log connector. Don't show them to me.`,
   explainProblem: (p) => `Explain the solution to my Solve Log problem ${p.id} (${p.title}). Use the Solve Log connector to read it. Start with the key idea, then the approach, then the complexity.`,
   habit: (h) => `Look at my Solve Log profile and the attempts where I missed "${h.label}" with the Solve Log connector. Explain what's going wrong, and give me one concrete drill to build the habit.`,

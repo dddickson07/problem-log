@@ -24,7 +24,7 @@ export function resultText(a) {
   if (!s) return "";
   const time = minutes(s.seconds);
   if (a.section === "probability" && a.kind === "brainteaser") return s.solved == null ? `Ended, ${time}` : `${s.solved ? "Solved" : "Not solved"}, ${time}`;
-  if (a.section === "probability") return `${s.answerCorrect ? "Correct" : s.answerCorrect === false ? "Incorrect" : "No answer"}, ${time}`;
+  if (a.section === "probability") return `${s.answerCorrect ? "Correct" : s.answerCorrect === false ? "Incorrect" : a.review ? "No answer" : "Checked in review"}, ${time}`;
   if (s.testsTotal) return `${s.testsPassed} of ${s.testsTotal} tests, ${time}`;
   return `Ended, ${time}`;
 }

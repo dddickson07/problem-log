@@ -331,6 +331,7 @@ button.list__row:hover { background: var(--slate-2); }
 /* Field contents keep their natural width; mono fields use the code font. */
 .field > .segmented, .field > .btn { justify-self: start; }
 .input.mono, .textarea.mono { font-family: var(--font-mono); }
+.key-hidden { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 32px; padding: 0 var(--space-1) 0 var(--space-3); border: 1px dashed var(--border-default); border-radius: var(--radius-md); font-size: var(--text-sm); }
 
 /* Menu anchored to the right edge of its button; destructive items. */
 .menu-wrap { position: relative; }

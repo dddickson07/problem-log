@@ -1,10 +1,11 @@
 // The connector's tools. Each takes (args, ctx) where ctx = { db, rubric() } and returns
 // a value that is sent back to Claude as JSON text.
+import { checkAnswer } from "../../js/lib/answers.js";
 import { HABITS, HABIT_BY_ID, ERROR_TAGS, kindOf, habitsFor, computeProfile, targetMinutes } from "../../js/lib/habits.js";
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const toSeconds = (ts) => { const m = String(ts).match(/^(\d+):(\d{2})$/); return m ? +m[1] * 60 + +m[2] : null; };
-const RUBRIC_VERSION = 4;
+const RUBRIC_VERSION = 5;
 
 async function attemptsSorted(db) {
   const all = await db.list("attempts");
@@ -72,6 +73,9 @@ export const TOOLS = [
         attempt: summary(a),
         problem: { title: p.title, section: p.section, kind: p.kind || null, difficulty: p.difficulty || null, parts: (p.parts || []).map((x, i) => ({ part: i + 1, title: x.title, prompt: x.prompt, examples: x.examples })) },
         reference: { answer: key?.answer || null, solution: key?.solution || null },
+        ...(p.section === "probability" && p.kind !== "brainteaser" ? { answerCheck: a.signals?.answerCorrect != null && !("statedAnswer" in a.signals)
+          ? { checkedByApp: true, typedAnswer: a.signals.answer, correct: a.signals.answerCorrect }
+          : { checkedByApp: false, typedAnswer: a.signals?.answer || null, todo: key?.answer ? "Find his final answer (typed, or the last one he said out loud) and set answer_correct and stated_answer in save_review." : "No reference answer is stored. Work it out carefully, save it with set_answer_key, then find his final answer and set answer_correct and stated_answer in save_review. Don't show him the answer unless he asks." } } : {}),
         targetMinutes: targetMinutes(p, a.signals?.partsReached || 1),
         habitsToCheck: habitsFor(p).map((h) => ({ id: h.id, skill: h.skill, label: h.label })),
         errorTagsForThisKind: Object.entries(ERROR_TAGS).filter(([, k]) => k.includes(kindOf(p))).map(([t]) => t),
@@ -120,6 +124,8 @@ export const TOOLS = [
         top_issues: { type: "array", items: { type: "object", properties: { issue: { type: "string" }, evidence: { type: "array", items: { type: "string" } }, fix: { type: "string" } } } },
         went_well: { type: "array", items: { type: "object", properties: { point: { type: "string" }, evidence: { type: "array", items: { type: "string" } } } } },
         solved: { type: ["boolean", "null"], description: "Brain teasers only: does the final strategy solve the puzzle within the rules" },
+        answer_correct: { type: ["boolean", "null"], description: "Probability problems the app couldn't check (get_attempt's answerCheck.checkedByApp is false): does his final answer equal the reference answer. null only if he never gave a final answer." },
+        stated_answer: { type: ["object", "null"], description: "With answer_correct: his final answer as he gave it, and when. at is an m:ss timestamp, or 'typed' if it came from the answer box.", properties: { value: { type: "string" }, at: { type: "string" } } },
         summary: { type: "string" },
       },
     },
@@ -154,6 +160,21 @@ export const TOOLS = [
       }
       for (const it of review.top_issues || []) checkEvidence(`Issue "${String(it.issue).slice(0, 40)}"`, it.evidence, true);
       if (problem.kind === "brainteaser" && typeof review.solved !== "boolean") problems.push(`This is a brain teaser: set "solved" to true or false.`);
+      const needsAnswerCheck = problem.section === "probability" && problem.kind !== "brainteaser" && (a.signals?.answerCorrect == null || "statedAnswer" in a.signals);
+      if (needsAnswerCheck) {
+        const key = await db.get("problemKeys", a.problemId);
+        if (!key?.answer?.value) problems.push("This problem has no stored answer. Work it out, save it with set_answer_key, then call save_review again.");
+        if (!("answer_correct" in review)) problems.push(`The app couldn't check this answer: set "answer_correct" to true or false (null only if he never gave a final answer).`);
+        else if (typeof review.answer_correct === "boolean") {
+          const sa = review.stated_answer;
+          if (!sa?.value || !sa?.at) problems.push(`Set "stated_answer" to { value, at }: his final answer and the m:ss time he said it, or "typed".`);
+          else if (sa.at !== "typed") checkEvidence("stated_answer", [sa.at], false);
+          if (sa?.value && key?.answer?.value) {
+            const exact = checkAnswer(sa.value, key.answer);
+            if (exact !== null && exact !== review.answer_correct) problems.push(`"${sa.value}" ${exact ? "matches" : "doesn't match"} the stored answer, so answer_correct should be ${exact}. If he meant something else, write stated_answer as he meant it.`);
+          }
+        }
+      }
       if (problems.length) return { rejected: true, problems };
 
       const saved = {
@@ -163,6 +184,8 @@ export const TOOLS = [
       const now = new Date().toISOString();
       const patch = { review: saved, reviewedAt: now, rubricVersion: RUBRIC_VERSION };
       if (problem.kind === "brainteaser") patch.signals = { ...(a.signals || {}), solved: review.solved };
+      if (needsAnswerCheck) patch.signals = { ...(a.signals || {}), answerCorrect: review.answer_correct ?? null,
+        statedAnswer: review.stated_answer?.value ? { value: review.stated_answer.value, t: review.stated_answer.at === "typed" ? null : toSeconds(review.stated_answer.at) } : null };
       await db.update("attempts", a.id, patch);
 
       // Report how the habits moved.
@@ -255,6 +278,29 @@ export const TOOLS = [
       const hiddenTests = { ...(key.hiddenTests || {}), [i]: [...(replace ? [] : key.hiddenTests?.[i] || []), ...tests] };
       await db.update("problemKeys", id, { hiddenTests });
       return { saved: true, part, totalTestsInPart: hiddenTests[i].length };
+    },
+  },
+  {
+    name: "set_answer_key",
+    description: "Save the reference answer for a probability problem (an exact value like 8/35, plus other accepted forms) or the reference solution for a brain teaser. Use it when a problem has none, or to fix a wrong one. Check the answer carefully first, for example by solving it two ways. Never show it to David unless he asks.",
+    inputSchema: { type: "object", required: ["id"], properties: {
+      id: { type: "string" },
+      answer: { type: "string", description: "Probability problems: exact value, e.g. 8/35 or 1 - (5/6)^4" },
+      acceptedAnswers: { type: "array", items: { type: "string" }, description: "Other equivalent forms. Decimals within 0.0001 already count." },
+      solution: { type: "string", description: "Brain teasers: the reference strategy" } } },
+    async run({ id, answer, acceptedAnswers = [], solution }, { db }) {
+      const p = await db.get("problems", id);
+      if (!p) return { error: `No problem with id ${id}.` };
+      if (p.section !== "probability") return { error: "Only probability problems have an answer key. Code problems use hidden tests." };
+      if (p.kind === "brainteaser") {
+        if (!solution?.trim()) return { error: "This is a brain teaser: pass solution, the reference strategy." };
+        await db.update("problemKeys", id, { solution: solution.trim() });
+        return { saved: true, kind: "brainteaser" };
+      }
+      if (!answer?.trim()) return { error: "Pass answer, the exact value." };
+      if (checkAnswer(answer, { value: answer }) !== true) return { error: `"${answer}" can't be read as a number. Use digits, + - * / ^ and parentheses, like 1 - (5/6)^4.` };
+      await db.update("problemKeys", id, { answer: { value: answer.trim(), accepted: acceptedAnswers.map((x) => x.trim()).filter(Boolean) } });
+      return { saved: true, kind: "probability" };
     },
   },
   {

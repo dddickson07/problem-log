@@ -35,7 +35,7 @@ export async function render(params, query) {
       ${pageHeader({
         title: p.title,
         crumbs: [{ label: "Problems", href: "#/problems" }, { label: p.title }],
-        actions: html`${askButton("Ask Claude", [...(p.section !== "probability" ? [{ label: "Add hidden tests", prompt: ASK.hiddenTests(p) }] : []), { label: "Write hints", prompt: ASK.hints(p) }, { label: "Explain the solution", prompt: ASK.explainProblem(p) }], { kind: "ghost" })}
+        actions: html`${askButton("Ask Claude", [...(p.section !== "probability" ? [{ label: "Add hidden tests", prompt: ASK.hiddenTests(p) }] : [{ label: p.kind === "brainteaser" ? "Add a reference solution" : "Add the answer", prompt: ASK.answerKey(p) }]), { label: "Write hints", prompt: ASK.hints(p) }, { label: "Explain the solution", prompt: ASK.explainProblem(p) }], { kind: "ghost" })}
           <a class="btn btn--ghost" href="#/problems/${p.id}/edit">${icon("edit")}Edit</a>
           ${inProgress ? html`<a class="btn" href="#/problems/${p.id}/solve?resume=${inProgress.id}">Resume attempt</a>` : html`<a class="btn" href="#/problems/${p.id}/solve?mode=practice">${icon("play")}Practice</a>`}
           <a class="btn btn--primary" href="#/problems/${p.id}/solve?mode=mock">${icon("timer")}Start mock</a>`,

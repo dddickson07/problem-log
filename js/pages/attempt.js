@@ -54,7 +54,7 @@ export async function render(params) {
   const metrics = [];
   if (isCode && s.testsTotal != null) metrics.push({ label: "Hidden tests", value: html`${s.testsPassed}<span class="t-meta metric__of">of ${s.testsTotal}</span>` });
   if (a.section === "practical") metrics.push({ label: "Parts reached", value: html`${s.partsReached}<span class="t-meta metric__of">of ${a.partsTotal}</span>` });
-  if (!isCode && !isTeaser) metrics.push({ label: "Answer", value: s.answerCorrect == null ? html`<span class="t-secondary">${s.answer ? "Unreadable" : "None"}</span>` : s.answerCorrect ? html`<span class="delta--up">Correct</span>` : html`<span class="delta--down">Incorrect</span>` });
+  if (!isCode && !isTeaser) metrics.push({ label: "Answer", value: s.answerCorrect == null ? html`<span class="t-secondary">${!r ? "After review" : s.answer ? "Unreadable" : "None given"}</span>` : html`${s.answerCorrect ? html`<span class="delta--up">Correct</span>` : html`<span class="delta--down">Incorrect</span>`}${s.statedAnswer ? html`<span class="t-meta metric__of">said at ${mmss(s.statedAnswer.t)}</span>` : ""}` });
   if (isTeaser) metrics.push({ label: "Solved", value: r?.solved == null ? html`<span class="t-secondary">After review</span>` : r.solved ? html`<span class="delta--up">Yes</span>` : html`<span class="delta--down">No</span>` });
   metrics.push({ label: "Time", value: html`${mmss(s.seconds || 0)}${timeDelta != null ? html`<span class="delta ${timeDelta > 0 ? "delta--down" : "delta--up"}">${timeDelta > 0 ? `${timeDelta} min over` : "On pace"}</span>` : ""}` });
   metrics.push({ label: "Talk time", value: s.talkShare != null ? `${Math.round(s.talkShare * 100)}%` : "–" });

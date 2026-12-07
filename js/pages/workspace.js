@@ -169,8 +169,8 @@ function startSession(root, { problem, key, mode, isCode, isTeaser, resume }) {
       : html`
         <textarea class="ws__scratch" id="scratch" spellcheck="false" aria-label="Scratch pad" placeholder="Work it out here. Nothing is graded on neatness; Claude reads it with your transcript.">${state.lastScratch || ""}</textarea>
         <div class="ws__answer">${isTeaser
-          ? html`<label class="field" style="flex:1"><span class="field__label">Your final answer</span><textarea class="textarea" id="answer" rows="2" placeholder="Two weighings: split into three groups of three, then…">${state.answer}</textarea></label>`
-          : html`<label class="field"><span class="field__label">Answer</span><input class="input mono" id="answer" value="${state.answer}" placeholder="8/35"></label><span class="field__help" style="align-self:end;padding-bottom:6px">A fraction, decimal, or expression. Checked when you end.</span>`}
+          ? html`<label class="field" style="flex:1"><span class="field__label">Your final answer${mode === "mock" ? "" : html` <span class="t-meta">(optional)</span>`}</span><textarea class="textarea" id="answer" rows="2" placeholder="Two weighings: split into three groups of three, then…">${state.answer}</textarea></label>`
+          : html`<label class="field"><span class="field__label">Answer</span><input class="input mono" id="answer" value="${state.answer}" placeholder="8/35"></label><span class="field__help ws__answer-help">${mode === "mock" ? "Required in a mock. A fraction, decimal, or expression." : "Optional. Type it for an instant check, or just say it out loud and Claude checks it in the review."}</span>`}
           <button class="btn" id="saveAnswer" style="align-self:end">Save answer</button></div>`}
       </section>`);
     drawPrompt();
@@ -248,7 +248,14 @@ function startSession(root, { problem, key, mode, isCode, isTeaser, resume }) {
   $("#endBtn", root).onclick = () => {
     const b = $("#endBtn", root);
     if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "End now?"; b.classList.add("btn--primary"); confirmTimer = setTimeout(() => { delete b.dataset.confirm; b.textContent = "End attempt"; b.classList.remove("btn--primary"); }, 3000); return; }
-    clearTimeout(confirmTimer); endAttempt();
+    clearTimeout(confirmTimer);
+    if (mode === "mock" && !isCode && !isTeaser && !$("#answer", root)?.value.trim()) {
+      delete b.dataset.confirm; b.textContent = "End attempt"; b.classList.remove("btn--primary");
+      toast("In a mock, commit to an answer: type it in the answer box, then end.", { icon: "circle-alert" });
+      $("#answer", root)?.focus();
+      return;
+    }
+    endAttempt();
   };
 
   async function endAttempt() {

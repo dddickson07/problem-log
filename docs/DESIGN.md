@@ -27,11 +27,11 @@ Review quality depends on three things, in this order:
 |---|---|---|---|
 | **Practical** (Stripe-style) | Multi-part problems: parse, validate, aggregate; each part unlocks after the last | Python editor and console | Visible examples you run; hidden tests at the end |
 | **Algorithms** (LeetCode-style) | One function, optimal solution expected | Python editor and console | Visible examples; hidden tests at the end |
-| **Probability** (green book–style) | Two kinds: probability problems (compute a probability or expectation) and brain teasers (weighings, strategies, logic puzzles), worked by hand | Scratch pad with math, plus an answer box for probability problems | Probability: answer compared with the stored answer. Brain teasers: Claude judges whether the final strategy solves it |
+| **Probability** (green book–style) | Two kinds: probability problems (compute a probability or expectation) and brain teasers (weighings, strategies, logic puzzles), worked by hand | Scratch pad with math, plus an optional answer box for probability problems | Probability: a typed answer is compared with the stored answer when you end; a spoken one is checked by Claude in the review. Brain teasers: Claude judges whether the final strategy solves it |
 
 In Probability practice mode the Python editor is available for simulation checks; in mock mode it's locked.
 
-**Answers.** Probability answers count if equivalent: `8/35`, `0.2286` and `0.22857` all match, using a tolerance of 1e-4 on the decimal value.
+**Answers.** Probability answers count if equivalent: `8/35`, `0.2286` and `0.22857` all match, using a tolerance of 1e-4 on the decimal value. Typing the answer is optional in practice and required in mocks. If it's left blank, or the problem has no stored answer yet, the attempt shows "After review": Claude finds the final answer in the transcript, saves the reference answer with `set_answer_key` if it's missing, and records `answerCorrect` and `statedAnswer` (value and time) through `save_review`, which double-checks Claude's verdict against the stored answer. The stored answer and brain-teaser solution are optional when adding a problem, and hidden behind a Show button when editing one, so adding a problem doesn't spoil it.
 
 ## Modes
 
@@ -58,7 +58,7 @@ Everything is owner-only for reads and writes.
 
 **`attempts/{id}`**
 - `problemId`, `section`, `mode`, `startedAt`, `endedAt`, `status` (`in_progress` | `finished` | `abandoned`)
-- `signals` (computed when the attempt ends): parts reached, hidden tests passed and total, answer correct (probability problems), solved (brain teasers, set by Claude's review), time per part and against target, hints opened, talk time share, longest silence
+- `signals` (computed when the attempt ends): parts reached, hidden tests passed and total, answer correct (probability problems; null until the review when no answer was typed), stated answer (set by the review), solved (brain teasers, set by Claude's review), time per part and against target, hints opened, talk time share, longest silence
 - `review`: Claude's review (shape in `rubric.md`), `reviewedAt`, `rubricVersion`
 - An attempt can be resumed the same day. One left untouched for over 2 hours becomes `abandoned` and isn't reviewed.
 
@@ -118,6 +118,7 @@ A small MCP server on Cloudflare Workers' free tier, added to claude.ai once as 
 | `list_problems` | Search the log |
 | `get_problem` | One problem in full, with its key, for editing or writing tests |
 | `create_problem` | Adds a problem; tests, answer and hints go to `problemKeys` |
+| `set_answer_key` | Saves or fixes a probability problem's answer or a brain teaser's reference solution |
 | `add_hidden_tests` | Writes hidden tests for an existing problem |
 | `propose_tag` | Adds an error tag as `proposed` |
 

@@ -1,4 +1,4 @@
-// ../../home/claude/problem-log/worker/src/firestore.js
+// src/firestore.js
 var SCOPE = "https://www.googleapis.com/auth/datastore";
 var cachedToken = null;
 function b64url(bytes) {
@@ -78,7 +78,78 @@ function firestore(sa) {
   };
 }
 
-// ../../home/claude/problem-log/js/lib/habits.js
+// ../js/lib/answers.js
+function evaluate(expr) {
+  const src = String(expr).replace(/\s+/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\*\*/g, "^");
+  let i = 0;
+  const peek = () => src[i];
+  const num = () => {
+    const m = src.slice(i).match(/^(\d+\.?\d*|\.\d+)(%?)/);
+    if (!m) throw new Error("number expected");
+    i += m[0].length;
+    return parseFloat(m[1]) / (m[2] ? 100 : 1);
+  };
+  const atom = () => {
+    if (peek() === "(") {
+      i++;
+      const v2 = sum();
+      if (src[i++] !== ")") throw new Error(") expected");
+      return v2;
+    }
+    if (peek() === "-") {
+      i++;
+      return -atom();
+    }
+    return num();
+  };
+  const power = () => {
+    let v2 = atom();
+    if (peek() === "^") {
+      i++;
+      v2 = Math.pow(v2, power());
+    }
+    return v2;
+  };
+  const product = () => {
+    let v2 = power();
+    while (peek() === "*" || peek() === "/") {
+      const op = src[i++];
+      const r = power();
+      v2 = op === "*" ? v2 * r : v2 / r;
+    }
+    return v2;
+  };
+  const sum = () => {
+    let v2 = product();
+    while (peek() === "+" || peek() === "-") {
+      const op = src[i++];
+      const r = product();
+      v2 = op === "+" ? v2 + r : v2 - r;
+    }
+    return v2;
+  };
+  const v = sum();
+  if (i !== src.length || !Number.isFinite(v)) throw new Error("unexpected input");
+  return v;
+}
+function checkAnswer(given, key) {
+  if (!key?.value) return null;
+  let g;
+  try {
+    g = evaluate(given);
+  } catch {
+    return null;
+  }
+  for (const form of [key.value, ...key.accepted || []]) {
+    try {
+      if (Math.abs(evaluate(form) - g) <= 1e-4) return true;
+    } catch {
+    }
+  }
+  return false;
+}
+
+// ../js/lib/habits.js
 var HABITS = [
   { id: "restate", skill: "understanding", kinds: "PABT", label: "Restated the problem before starting" },
   { id: "ask-open", skill: "understanding", kinds: "PA", label: "Asked about what the spec left open" },
@@ -212,13 +283,13 @@ function computeProfile(attempts, { mockOnly = false, now = /* @__PURE__ */ new 
   return { habits, errors: errorList, focus, topError: errorList[0] || null, reviewedCount: reviewed.length };
 }
 
-// ../../home/claude/problem-log/worker/src/tools.js
+// src/tools.js
 var mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 var toSeconds = (ts) => {
   const m = String(ts).match(/^(\d+):(\d{2})$/);
   return m ? +m[1] * 60 + +m[2] : null;
 };
-var RUBRIC_VERSION = 4;
+var RUBRIC_VERSION = 5;
 async function attemptsSorted(db) {
   const all = await db.list("attempts");
   return all.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
@@ -290,6 +361,7 @@ var TOOLS = [
         attempt: summary(a),
         problem: { title: p.title, section: p.section, kind: p.kind || null, difficulty: p.difficulty || null, parts: (p.parts || []).map((x, i) => ({ part: i + 1, title: x.title, prompt: x.prompt, examples: x.examples })) },
         reference: { answer: key?.answer || null, solution: key?.solution || null },
+        ...p.section === "probability" && p.kind !== "brainteaser" ? { answerCheck: a.signals?.answerCorrect != null && !("statedAnswer" in a.signals) ? { checkedByApp: true, typedAnswer: a.signals.answer, correct: a.signals.answerCorrect } : { checkedByApp: false, typedAnswer: a.signals?.answer || null, todo: key?.answer ? "Find his final answer (typed, or the last one he said out loud) and set answer_correct and stated_answer in save_review." : "No reference answer is stored. Work it out carefully, save it with set_answer_key, then find his final answer and set answer_correct and stated_answer in save_review. Don't show him the answer unless he asks." } } : {},
         targetMinutes: targetMinutes(p, a.signals?.partsReached || 1),
         habitsToCheck: habitsFor(p).map((h) => ({ id: h.id, skill: h.skill, label: h.label })),
         errorTagsForThisKind: Object.entries(ERROR_TAGS).filter(([, k]) => k.includes(kindOf(p))).map(([t]) => t),
@@ -342,6 +414,8 @@ var TOOLS = [
         top_issues: { type: "array", items: { type: "object", properties: { issue: { type: "string" }, evidence: { type: "array", items: { type: "string" } }, fix: { type: "string" } } } },
         went_well: { type: "array", items: { type: "object", properties: { point: { type: "string" }, evidence: { type: "array", items: { type: "string" } } } } },
         solved: { type: ["boolean", "null"], description: "Brain teasers only: does the final strategy solve the puzzle within the rules" },
+        answer_correct: { type: ["boolean", "null"], description: "Probability problems the app couldn't check (get_attempt's answerCheck.checkedByApp is false): does his final answer equal the reference answer. null only if he never gave a final answer." },
+        stated_answer: { type: ["object", "null"], description: "With answer_correct: his final answer as he gave it, and when. at is an m:ss timestamp, or 'typed' if it came from the answer box.", properties: { value: { type: "string" }, at: { type: "string" } } },
         summary: { type: "string" }
       }
     },
@@ -385,6 +459,21 @@ var TOOLS = [
       }
       for (const it of review.top_issues || []) checkEvidence(`Issue "${String(it.issue).slice(0, 40)}"`, it.evidence, true);
       if (problem.kind === "brainteaser" && typeof review.solved !== "boolean") problems.push(`This is a brain teaser: set "solved" to true or false.`);
+      const needsAnswerCheck = problem.section === "probability" && problem.kind !== "brainteaser" && (a.signals?.answerCorrect == null || "statedAnswer" in a.signals);
+      if (needsAnswerCheck) {
+        const key = await db.get("problemKeys", a.problemId);
+        if (!key?.answer?.value) problems.push("This problem has no stored answer. Work it out, save it with set_answer_key, then call save_review again.");
+        if (!("answer_correct" in review)) problems.push(`The app couldn't check this answer: set "answer_correct" to true or false (null only if he never gave a final answer).`);
+        else if (typeof review.answer_correct === "boolean") {
+          const sa = review.stated_answer;
+          if (!sa?.value || !sa?.at) problems.push(`Set "stated_answer" to { value, at }: his final answer and the m:ss time he said it, or "typed".`);
+          else if (sa.at !== "typed") checkEvidence("stated_answer", [sa.at], false);
+          if (sa?.value && key?.answer?.value) {
+            const exact = checkAnswer(sa.value, key.answer);
+            if (exact !== null && exact !== review.answer_correct) problems.push(`"${sa.value}" ${exact ? "matches" : "doesn't match"} the stored answer, so answer_correct should be ${exact}. If he meant something else, write stated_answer as he meant it.`);
+          }
+        }
+      }
       if (problems.length) return { rejected: true, problems };
       const saved = {
         rubricVersion: RUBRIC_VERSION,
@@ -398,6 +487,11 @@ var TOOLS = [
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const patch = { review: saved, reviewedAt: now, rubricVersion: RUBRIC_VERSION };
       if (problem.kind === "brainteaser") patch.signals = { ...a.signals || {}, solved: review.solved };
+      if (needsAnswerCheck) patch.signals = {
+        ...a.signals || {},
+        answerCorrect: review.answer_correct ?? null,
+        statedAnswer: review.stated_answer?.value ? { value: review.stated_answer.value, t: review.stated_answer.at === "typed" ? null : toSeconds(review.stated_answer.at) } : null
+      };
       await db.update("attempts", a.id, patch);
       const all = await db.list("attempts");
       const profile = computeProfile(all);
@@ -517,6 +611,30 @@ var TOOLS = [
     }
   },
   {
+    name: "set_answer_key",
+    description: "Save the reference answer for a probability problem (an exact value like 8/35, plus other accepted forms) or the reference solution for a brain teaser. Use it when a problem has none, or to fix a wrong one. Check the answer carefully first, for example by solving it two ways. Never show it to David unless he asks.",
+    inputSchema: { type: "object", required: ["id"], properties: {
+      id: { type: "string" },
+      answer: { type: "string", description: "Probability problems: exact value, e.g. 8/35 or 1 - (5/6)^4" },
+      acceptedAnswers: { type: "array", items: { type: "string" }, description: "Other equivalent forms. Decimals within 0.0001 already count." },
+      solution: { type: "string", description: "Brain teasers: the reference strategy" }
+    } },
+    async run({ id, answer, acceptedAnswers = [], solution }, { db }) {
+      const p = await db.get("problems", id);
+      if (!p) return { error: `No problem with id ${id}.` };
+      if (p.section !== "probability") return { error: "Only probability problems have an answer key. Code problems use hidden tests." };
+      if (p.kind === "brainteaser") {
+        if (!solution?.trim()) return { error: "This is a brain teaser: pass solution, the reference strategy." };
+        await db.update("problemKeys", id, { solution: solution.trim() });
+        return { saved: true, kind: "brainteaser" };
+      }
+      if (!answer?.trim()) return { error: "Pass answer, the exact value." };
+      if (checkAnswer(answer, { value: answer }) !== true) return { error: `"${answer}" can't be read as a number. Use digits, + - * / ^ and parentheses, like 1 - (5/6)^4.` };
+      await db.update("problemKeys", id, { answer: { value: answer.trim(), accepted: acceptedAnswers.map((x) => x.trim()).filter(Boolean) } });
+      return { saved: true, kind: "probability" };
+    }
+  },
+  {
     name: "propose_tag",
     description: "Suggest a new error tag for a recurring mistake that no existing tag covers. David approves or dismisses it on his profile page.",
     inputSchema: { type: "object", required: ["tag", "why"], properties: { tag: { type: "string", description: "kebab-case, e.g. mutates-while-iterating" }, why: { type: "string" } } },
@@ -563,7 +681,7 @@ Then tell me the title and section only. Don't show me the solution, tests or hi
   }
 ];
 
-// ../../home/claude/problem-log/worker/src/index.js
+// src/index.js
 var PROTOCOL = "2025-06-18";
 var RUBRIC_URL = "https://raw.githubusercontent.com/dddickson07/problem-log/main/docs/rubric.md";
 var rubricCache = null;

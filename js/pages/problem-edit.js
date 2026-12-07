@@ -21,6 +21,7 @@ export async function render(params, query) {
     parts: (p?.parts || [{}]).map((part, i) => ({ ...blankPart(), ...part, examples: part.examples?.length ? part.examples : [{ call: "", expected: "" }],
       hidden: key?.hiddenTests?.[i] || [], hints: [...(key?.hints?.[i] || []), "", "", ""].slice(0, 3) })),
     answer: key?.answer?.value || "", accepted: (key?.answer?.accepted || []).join(", "), solution: key?.solution || "",
+    keyHidden: !!(key?.answer?.value || key?.solution),
   };
   if (!editing && state.parts.length === 0) state.parts = [blankPart()];
 
@@ -61,10 +62,12 @@ export async function render(params, query) {
           ${isP ? html`<button type="button" class="btn" id="addPart">${icon("plus")}Add part</button>` : ""}
 
           <section class="form-section">
-            ${isProb ? (isT
-              ? html`<label class="field"><span class="field__label">Reference solution</span><textarea class="textarea" name="solution" rows="4" placeholder="Two weighings: 3 against 3, then…">${state.solution}</textarea><span class="field__help">Hidden while you solve. Claude uses it to judge whether your strategy works.</span></label>`
-              : html`<div class="form-row"><label class="field"><span class="field__label">Answer</span><input class="input mono" name="answer" value="${state.answer}" placeholder="8/35"><span class="field__help">Exact value. Equivalent decimals count automatically.</span></label>
-                  <label class="field"><span class="field__label">Other accepted forms</span><input class="input mono" name="accepted" value="${state.accepted}" placeholder="1 - 27/35"><span class="field__help">Separate with commas. Optional.</span></label></div>`)
+            ${isProb ? (state.keyHidden && (isT ? state.solution : state.answer)
+              ? html`<div class="field"><span class="field__label">${isT ? "Reference solution" : "Answer"}</span><div class="key-hidden"><span class="t-secondary">Saved and hidden, so it doesn't spoil the problem.</span><button type="button" class="btn btn--ghost btn--sm" id="showKey">Show</button></div></div>`
+              : isT
+              ? html`<label class="field"><span class="field__label">Reference solution</span><textarea class="textarea" name="solution" rows="4" placeholder="Two weighings: 3 against 3, then…">${state.solution}</textarea><span class="field__help">Optional. Leave it blank and ask Claude to add one, so you never see it. Claude uses it to judge whether your strategy works.</span></label>`
+              : html`<div class="form-row"><label class="field"><span class="field__label">Answer</span><input class="input mono" name="answer" value="${state.answer}" placeholder="8/35"><span class="field__help">Optional. Leave it blank and ask Claude to add it, so you never see it.</span></label>
+                  <label class="field"><span class="field__label">Other accepted forms</span><input class="input mono" name="accepted" value="${state.accepted}" placeholder="1 - 27/35"><span class="field__help">Separate with commas. Equivalent decimals count automatically.</span></label></div>`)
             : html`<label class="field"><span class="field__label">Starter code</span><textarea class="textarea mono" name="starter" rows="5" placeholder="def two_sum(nums, target):\n    pass">${state.starter}</textarea></label>
               ${state.section === "algorithms" ? html`<div class="field"><span class="field__label">Comparing answers</span>${segmented("Comparing answers", [{ value: "exact", label: "Exact" }, { value: "unordered", label: "Any order" }], state.compare, "data-compare")}<span class="field__help">Any order treats [1, 0] and [0, 1] as the same answer.</span></div>` : ""}`}
           </section>
@@ -99,7 +102,8 @@ export async function render(params, query) {
         $$("[data-section]", form).forEach((b) => (b.onclick = () => { collect(); state.section = b.dataset.section; if (state.section !== "practical") state.parts = state.parts.slice(0, 1); draw(); }));
         $$("[data-kind]", form).forEach((b) => (b.onclick = () => { collect(); state.kind = b.dataset.kind; draw(); }));
         $$("[data-compare]", form).forEach((b) => (b.onclick = () => { collect(); state.compare = b.dataset.compare; draw(); }));
-        $("#addPart", form) && ($("#addPart", form).onclick = () => { collect(); state.parts.push(blankPart()); draw(); });
+        $("#showKey", form) && ($("#showKey", form).onclick = () => { collect(); state.keyHidden = false; draw(); });
+        $("#addPart", form) &&($("#addPart", form).onclick = () => { collect(); state.parts.push(blankPart()); draw(); });
         $$("[data-remove-part]", form).forEach((b) => (b.onclick = () => { collect(); state.parts.splice(+b.dataset.removePart, 1); draw(); }));
         for (const kind of ["examples", "hidden"]) {
           $$(`[data-add-${kind}]`, form).forEach((b) => (b.onclick = () => { collect(); state.parts[+b.dataset[kind === "examples" ? "addExamples" : "addHidden"]][kind].push({ call: "", expected: "" }); draw(); }));

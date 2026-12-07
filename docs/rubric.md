@@ -1,5 +1,5 @@
 ---
-rubric_version: 4
+rubric_version: 5
 ---
 
 # Attempt review rubric
@@ -117,7 +117,7 @@ Errors are mistakes in the work, separate from habits. Tag each that clearly hap
 
 These come from the timeline, so don't estimate them. They're in the attempt you receive; use them as evidence.
 
-- Hidden tests passed, parts reached, answer correct (probability problems with a numeric answer)
+- Hidden tests passed, parts reached, answer correct (probability problems, when he typed an answer and a reference answer is stored)
 - Time per part and against the target
 - Hints opened (practice mode)
 - Talk time (share of the attempt with speech) and the longest silence
@@ -137,7 +137,7 @@ Then call `save_review` with:
 ```json
 {
   "attemptId": "…",
-  "rubricVersion": 4,
+  "rubricVersion": 5,
   "habits": {
     "restate":        { "result": "did",    "evidence": ["0:12"], "note": "" },
     "ask-open":       { "result": "did",    "evidence": ["0:41"], "note": "" },
@@ -146,6 +146,8 @@ Then call `save_review` with:
     "built-to-extend": { "result": "did",   "evidence": ["8:50"], "note": "Header mapping from part 2 carried into part 3 unchanged." }
   },
   "solved": null,
+  "answer_correct": null,
+  "stated_answer": null,
   "errors": [{ "tag": "float-for-money", "evidence": ["22:05"] }],
   "top_issues": [{ "issue": "…", "evidence": ["…"], "fix": "…" }],
   "went_well": [{ "point": "…", "evidence": ["…"] }],
@@ -154,6 +156,16 @@ Then call `save_review` with:
 ```
 
 For brain teasers, set `solved` to `true` or `false`: whether his final strategy actually solves the puzzle within the rules (the app can't check this itself). For everything else, leave it `null`.
+
+## Probability answers the app couldn't check
+
+Typing the final answer is optional in practice. He may only say it out loud, and some problems have no stored answer yet. `get_attempt` says which case you're in under `answerCheck`:
+
+- **Checked by the app:** leave `answer_correct` and `stated_answer` out.
+- **Not checked:** find his final answer. It's the typed answer if there is one, otherwise the last value he committed to out loud ("so the answer is 8 over 35"), not a number he passed through on the way. Compare it with the reference answer. Then set `answer_correct` to `true` or `false`, and `stated_answer` to `{ "value": "8/35", "at": "4:12" }`, with `"at": "typed"` if it came from the box. If he never committed to a final answer, set both to `null` and treat it like ending without a conclusion.
+- **No reference answer stored:** work the problem out carefully, solving it two ways or checking it with a quick simulation, and save it with `set_answer_key` before reviewing. Don't show him the answer unless he asks.
+
+Numbers are where the transcript is weakest. Read a garbled number generously when the scratch pad or his next sentence makes the intended value clear ("eight thirty fifths" or "8 3 5ths" is 8/35), and write `stated_answer` as he meant it. If it's truly unclear what he said, say so in the summary and mark it `false`, noting the timestamp so he can check it.
 
 Include every habit that applies to the problem's kind. The connector rejects a review that's missing a habit that applies to the problem's kind, cites a timestamp that doesn't exist in the attempt, or uses an inactive tag.
 
